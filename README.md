@@ -51,7 +51,7 @@ Pick a topic from the bar at the top of the page; the tabs below it change to ma
 </tr>
 <tr>
 <td><b>CNN</b> — drawing a letter and looking inside the network<br><img src="docs/screenshots/cnn-predict.png"></td>
-<td><b>Terminology</b> — searchable glossary, big picture, quiz<br><img src="docs/screenshots/terminology.png"></td>
+<td><b>Transformer</b> — training a tiny GPT-style model to predict the next word<br><img src="docs/screenshots/transformer-train.png"></td>
 </tr>
 </table>
 
