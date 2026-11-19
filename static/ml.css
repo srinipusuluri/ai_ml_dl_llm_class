@@ -1,0 +1,73 @@
+/* Styles for the topic selector and the Linear / Logistic Regression lessons.
+   (Purely additive: nothing here targets the CNN lesson's own elements.) */
+
+/* ---------- topic selector ---------- */
+#topicbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 18px}
+#topicbar .tb-in{max-width:1400px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#topicbar .tb-label{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+#topicbar button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;line-height:1.25;color:var(--ink)}
+#topicbar button small{color:var(--muted);font-size:12px}
+#topicbar button:hover{border-color:#a5b4fc}
+#topicbar button.on{border-color:var(--brand);background:var(--brand2)}
+#topicbar .tb-tip{flex:1 1 100%;text-align:right;font-size:12px;color:var(--muted);margin-top:-2px}
+
+/* ---------- switching between topics ---------- */
+body[data-topic="linear"] #nav, body[data-topic="logistic"] #nav,
+body[data-topic="linear"] .tab, body[data-topic="logistic"] .tab,
+body[data-topic="linear"] #pill, body[data-topic="logistic"] #pill{display:none!important}
+.nav2{display:none;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 18px;position:sticky;top:0;z-index:5;overflow-x:auto}
+body[data-topic="linear"] #nav-linear, body[data-topic="logistic"] #nav-logistic{display:flex}
+.nav2 button{border:0;background:none;padding:14px 16px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.nav2 button.on{color:var(--brand);border-color:var(--brand)}
+.nav2 button span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;margin-right:6px}
+.nav2 button.on span{background:var(--brand);color:#fff}
+.ptab{display:none}
+.ptab.on{display:block}
+body[data-topic="cnn"] .ptab{display:none!important}
+
+/* ---------- widgets ---------- */
+.mlplot{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none}
+.statbar{font-size:13.5px;margin-top:8px;background:#f8f9fc;border-radius:8px;padding:8px 12px;line-height:1.7}
+.eqn{font-size:24px;font-weight:700;text-align:center;background:var(--brand2);border-radius:10px;padding:10px;margin:8px 0;font-family:ui-serif,Georgia,serif}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:3px 0}
+.chip2{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.chip2:hover{background:var(--brand2)}
+.chip2.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.setrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.setrow .tl{font-size:12px;color:var(--muted);font-weight:700;width:96px;text-transform:uppercase;letter-spacing:.04em}
+.cb2{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:6px 0;cursor:pointer}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.dtable{border-collapse:collapse;font-size:13px;font-family:ui-monospace,monospace}
+.dtable td,.dtable th{border:1px solid var(--line);padding:3px 10px;text-align:right}
+.dtable th{background:#f3f4f8;color:var(--muted)}
+.msg{font-size:13px;margin-top:8px;min-height:20px}
+.msg.bad{color:var(--bad);font-weight:600}
+.msg.good{color:var(--good);font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.gauge{position:relative;height:26px;background:linear-gradient(90deg,#bfdbfe,#fff 50%,#fed7aa);border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.gauge i{position:absolute;top:-4px;bottom:-4px;width:4px;background:#111;border-radius:2px;transform:translateX(-2px)}
+.gauge b{position:absolute;top:-18px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
+table.cmx{border-collapse:collapse;font-size:14px;text-align:center}
+table.cmx td,table.cmx th{padding:8px 12px;border:2px solid #fff}
+table.cmx th{color:var(--muted);font-weight:600;font-size:12px}
+table.cmx td.ok{background:#bbf7d0}
+table.cmx td.no{background:#fecaca}
+
+/* ---------- learn pages (code walkthrough, tables) ---------- */
+.ptab .ct{width:100%;border-collapse:collapse;font-size:13.5px}
+.ptab .ct td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.ptab .ct td:first-child{width:46%;background:#f8f9fc}
+.ptab .ct td:first-child code{background:none;padding:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;color:#1e3a8a}
+.ptab details.cb{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}
+.ptab details.cb>summary{cursor:pointer;padding:11px 16px;font-weight:650;font-size:15px}
+.ptab details.cb[open]>summary{border-bottom:1px solid var(--line);background:#fafbff;border-radius:12px 12px 0 0}
+.ptab .cintro{margin:10px 16px;color:var(--muted);font-size:13.5px}
+.ptab details.cb .ct{margin:0 0 6px}
+.ptab .tag{background:var(--brand);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:4px}
+.ptab .ot{width:100%;border-collapse:collapse;font-size:13.5px}
+.ptab .ot th{text-align:left;background:#f1f3f9;padding:8px;font-size:12.5px;color:var(--muted)}
+.ptab .ot td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+.ptab .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:10px 0}
+.ptab .flow span{background:var(--brand2);border:1px solid #d6d9ff;border-radius:8px;padding:5px 10px}
+.ptab .flow i{color:var(--muted);font-style:normal}

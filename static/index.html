@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a CNN Learns Handwriting</title>
+<style>
+:root{
+  --bg:#f5f6fa; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ee;
+  --brand:#4f46e5; --brand2:#eef0ff; --good:#16a34a; --bad:#dc2626; --warn:#f59e0b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{background:#111827;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:650}
+header .sub{color:#9ca3af;font-size:13px}
+#pill{margin-left:auto;background:#1f2937;border-radius:99px;padding:5px 14px;font-size:13px}
+nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 18px;position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{border:0;background:none;padding:14px 16px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--brand);border-color:var(--brand)}
+nav button span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;margin-right:6px}
+nav button.on span{background:var(--brand);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 80px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card h3{margin:0 0 6px;font-size:15px}
+.lead{color:var(--muted);margin:0 0 14px}
+.note{background:var(--brand2);border-left:4px solid var(--brand);padding:10px 14px;border-radius:8px;margin:12px 0;font-size:14px}
+.note.warn{background:#fff7e6;border-color:var(--warn)}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.grow{flex:1;min-width:280px}
+button.btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.btn:hover{filter:brightness(1.08)}
+button.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.btn.red{background:var(--bad)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:38px;height:38px;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.preset{font-size:13px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.preset:hover{background:var(--brand2)}
+canvas.px{image-rendering:pixelated;background:#000;border-radius:3px;display:block}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples canvas{cursor:pointer;outline:2px solid transparent}
+.samples canvas:hover{outline-color:var(--brand)}
+.letterrow{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.letterrow b{width:26px;font-size:22px;text-align:center}
+#pixgrid{display:grid;grid-template-columns:repeat(28,19px);gap:1px;font-size:7.5px;line-height:19px;text-align:center;font-family:ui-monospace,monospace}
+#pixgrid div{width:19px;height:19px;border-radius:2px;overflow:hidden}
+label.ctl{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+label.ctl b{color:var(--ink);float:right}
+input[type=range]{width:100%}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--brand);width:0;transition:width .15s}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafbff}
+.step .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13px}
+.step h4{margin:6px 0 2px;font-size:14px}
+.step p{margin:0;font-size:13px;color:var(--muted)}
+.maps{display:flex;gap:6px;flex-wrap:wrap}
+.maps figure{margin:0;text-align:center;font-size:11px;color:var(--muted)}
+.pipeline{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch}
+.stage{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;flex:1 1 220px}
+.stage h4{margin:0 0 2px;font-size:14px}
+.stage p{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+#draw{background:#000;border-radius:12px;touch-action:none;cursor:crosshair;width:280px;height:280px}
+.probs .pr{display:grid;grid-template-columns:24px 1fr 52px;gap:8px;align-items:center;margin:3px 0;font-size:14px}
+.probs .pr b{text-align:center}
+.probs .pr.top b{color:var(--brand)}
+.probs .pr.top .bar>i{background:var(--good)}
+#big{font-size:64px;font-weight:800;line-height:1;color:var(--brand)}
+table.cm{border-collapse:collapse;font-size:12px}
+table.cm td,table.cm th{width:34px;height:30px;text-align:center;border:1px solid #fff}
+table.cm th{color:var(--muted);font-weight:600}
+table.mt{border-collapse:collapse;font-family:ui-monospace,monospace;font-size:13px}
+table.mt td{width:52px;height:34px;text-align:center;border:1px solid var(--line)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap;margin-top:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:4px}
+.big{font-size:22px}
+.kbd{background:#eef;border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:13px}
+code{background:#eef0f5;padding:1px 5px;border-radius:5px;font-size:13px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){.cols2{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/static/ml.css">
+<link rel="stylesheet" href="/static/tf.css">
+<link rel="stylesheet" href="/static/gl.css">
+</head>
+<body>
+<header>
+  <h1>🧠 How a CNN Learns Handwriting</h1>
+  <span class="sub">A Convolutional Neural Network, built from scratch — watch it learn, then test it</span>
+  <div id="pill">loading…</div>
+</header>
+<nav id="nav">
+  <button data-t="data" class="on"><span>1</span>Data</button>
+  <button data-t="train"><span>2</span>Train</button>
+  <button data-t="predict"><span>3</span>Predict</button>
+  <button data-t="how"><span>4</span>Convolution up close</button>
+  <button data-t="learn"><span>5</span>Learn: NN, CNN &amp; code</button>
+</nav>
+
+<main>
+<!-- ============================ 1. DATA ============================ -->
+<section id="tab-data" class="tab on">
+  <div class="card">
+    <h2>Step 1 — The training data</h2>
+    <p class="lead">A machine learns from <b>examples</b>. We use <b>EMNIST</b>: thousands of real letters written by different people. Pick the letters the model should learn.</p>
+    <div class="chips" id="chips"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span style="color:var(--muted);font-size:13px">Presets:</span>
+      <button class="preset" data-p="ABCDEF">A–F (easy)</button>
+      <button class="preset" data-p="IJLT">I J L T (similar strokes)</button>
+      <button class="preset" data-p="OQCG">O Q C G (round ones)</button>
+      <button class="preset" data-p="AEIOU">Vowels</button>
+      <button class="preset" data-p="HMNW">H M N W</button>
+    </div>
+    <div class="note">Tip: fewer letters → learns faster. Look-alike letters make the problem harder — a great way to see where models struggle.</div>
+  </div>
+  <div class="card">
+    <h2>Same letter, many handwritings</h2>
+    <p class="lead">Notice how differently people write the same letter. The model must learn what they have <i>in common</i>.</p>
+    <div id="samples"></div>
+  </div>
+  <div class="card">
+    <h2>What the computer actually sees: numbers</h2>
+    <p class="lead">Click any letter above. A picture is a 28×28 grid of numbers: <b>0 = black</b>, <b>255 = white ink</b>. The CNN only ever sees these 784 numbers.</p>
+    <div class="row"><div id="pixgrid"></div>
+    <div class="grow"><canvas id="pixbig" class="px" width="28" height="28" style="width:200px;height:200px"></canvas>
+    <p style="color:var(--muted);font-size:13px">↑ same numbers, drawn as an image. Next → go to <b>Train</b>.</p></div></div>
+  </div>
+</section>
+
+<!-- ============================ 2. TRAIN ============================ -->
+<section id="tab-train" class="tab">
+  <div class="card">
+    <h2>Step 2 — Training: how the model learns</h2>
+    <p class="lead">At first the model's filters are random numbers, so it guesses. Training repeats these four steps thousands of times:</p>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h4>Guess</h4><p>Show a small batch of letters. The CNN does a <b>forward pass</b> and outputs a probability for each letter.</p></div>
+      <div class="step"><span class="n">2</span><h4>Measure the error</h4><p>Compare with the true answers. The <b>loss</b> is high if it was confident &amp; wrong, low if it was right.</p></div>
+      <div class="step"><span class="n">3</span><h4>Find who is to blame</h4><p><b>Backpropagation</b> works backwards and computes, for every weight, "if I nudged you up, would the loss go up or down?"</p></div>
+      <div class="step"><span class="n">4</span><h4>Adjust</h4><p>Every weight takes a tiny step in the direction that lowers the loss. The step size is the <b>learning rate</b>.</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div style="width:290px">
+        <h3>Settings</h3>
+        <div style="margin-bottom:10px">Letters: <b id="trLetters" class="big"></b> <span style="color:var(--muted);font-size:12px">(change in Step 1)</span></div>
+        <label class="ctl">Epochs <small>(full passes over the data)</small> <b id="vEp">8</b><input id="ep" type="range" min="1" max="30" value="8"></label>
+        <label class="ctl">Learning rate <small>(step size)</small> <b id="vLr">0.003</b><input id="lr" type="range" min="0" max="5" value="3"></label>
+        <label class="ctl">Batch size <b id="vBs">32</b><input id="bs" type="range" min="0" max="3" value="1"></label>
+        <label class="ctl">Slow motion <small>(delay per step)</small> <b id="vDl">off</b><input id="dl" type="range" min="0" max="40" value="0"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="go">▶ Train</button>
+          <button class="btn sec" id="fresh">↺ From scratch</button>
+          <button class="btn red" id="stop" style="display:none">■ Stop</button>
+        </div>
+        <div class="bar" style="margin-top:12px"><i id="prog"></i></div>
+        <div id="trmsg" style="font-size:13px;color:var(--muted);margin-top:6px"></div>
+        <div class="note" style="font-size:12.5px">Try: learning rate <b>0.02</b> (too big → jumpy) or <b>0.0005</b> (too small → slow).</div>
+      </div>
+      <div class="grow">
+        <div class="cols2">
+          <div><h3>Loss <small style="color:var(--muted);font-weight:400">— should go down 📉</small></h3><canvas id="chLoss" style="width:100%;height:200px"></canvas></div>
+          <div><h3>Accuracy <small style="color:var(--muted);font-weight:400">— should go up 📈</small></h3><canvas id="chAcc" style="width:100%;height:200px"></canvas></div>
+        </div>
+        <div class="legend"><span><i style="background:#c7d2fe"></i>each training batch</span><span><i style="background:#16a34a"></i>test letters (never trained on!)</span><span><i style="background:#f59e0b"></i>training letters</span></div>
+        <div class="note warn" style="margin-top:10px"><b>Why a separate test set?</b> 15% of letters are hidden during training. If the model does well on <i>those</i>, it truly learned letters — not just memorised.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Watch the model change</h2>
+    <p class="lead">Drag the slider through time. Left: the 8 first-layer <b>filters</b> (3×3 weight grids — <span style="color:#dc2626">red = positive</span>, <span style="color:#2563eb">blue = negative</span>). Right: what the model thinks of one fixed test letter after each epoch.</p>
+    <label class="ctl" style="max-width:420px">Epoch <b id="vSnap">0</b><input id="snap" type="range" min="0" max="0" value="0"></label>
+    <div class="row">
+      <div class="grow"><h3>Layer-1 filters (these are the learned "stroke detectors")</h3><div class="maps" id="filters"></div>
+        <p style="font-size:13px;color:var(--muted)">At epoch 0 they're random noise. After training they look like edge/stroke detectors — nobody programmed that, it emerged from the data.</p></div>
+      <div class="grow"><h3>Model's opinion on this letter</h3>
+        <div style="display:flex;gap:14px;align-items:center"><canvas id="probeImg" class="px" width="28" height="28" style="width:90px;height:90px"></canvas><div id="probeSay" style="font-size:14px"></div></div>
+        <div class="probs" id="probeBars" style="margin-top:8px"></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card grow">
+      <h2>Mistakes (confusion matrix)</h2>
+      <p class="lead">Rows = true letter, columns = what the model said. A strong diagonal = good. Off-diagonal = confusions.</p>
+      <div id="cm" style="overflow:auto"></div>
+    </div>
+    <div class="card grow">
+      <h2>🔬 Mini-lesson: learning from one image</h2>
+      <p class="lead">Take one letter and let a <b>brand-new, random</b> model practise on it for 12 steps. Watch the probability of the right answer climb from a coin-flip guess.</p>
+      <select id="mlLetter"></select> <button class="btn sec" id="ml">Run mini-lesson</button>
+      <div id="mlOut" style="margin-top:10px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 3. PREDICT ============================ -->
+<section id="tab-predict" class="tab">
+  <div class="card">
+    <h2>Step 3 — Predict: write a letter and see the model "think"</h2>
+    <p class="lead">Draw with your mouse or finger. The model has never seen your handwriting. Inference ("using" the model) is just the <b>forward pass</b> — no learning happens.</p>
+    <div class="row">
+      <div>
+        <canvas id="draw" width="280" height="280"></canvas>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" id="clr">Clear</button></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">Draw one big letter, centred.</div>
+      </div>
+      <div style="width:190px">
+        <h3>What the model gets</h3>
+        <canvas id="seen" class="px" width="28" height="28" style="width:168px;height:168px"></canvas>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Your drawing is cropped, shrunk to 28×28 and centred — same recipe as the training data.</p>
+      </div>
+      <div class="grow" style="min-width:300px">
+        <div style="display:flex;gap:16px;align-items:center"><div id="big">?</div><div><div style="font-size:13px;color:var(--muted)">Prediction</div><div id="conf" style="font-weight:600">—</div></div></div>
+        <div class="probs" id="probs" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div id="predNote"></div>
+  </div>
+
+  <div class="card" id="pipeCard">
+    <h2>Inside the network, layer by layer</h2>
+    <p class="lead">Every picture below is real data from the forward pass of <i>your</i> drawing.</p>
+    <div class="pipeline" id="pipe"></div>
+    <div class="legend"><span><i style="background:#f59e0b"></i>bright = "I found my pattern here"</span><span><i style="background:#111"></i>dark = pattern absent</span></div>
+  </div>
+
+  <div class="row">
+    <div class="card grow">
+      <h2>Why did it say that?</h2>
+      <p class="lead">We hide a small square at each position. <span style="color:#dc2626"><b>Red = hiding this part hurts the prediction a lot</b></span> — that's the evidence the CNN used.</p>
+      <div style="position:relative;width:224px;height:224px"><canvas id="whyImg" class="px" width="28" height="28" style="width:224px;height:224px"></canvas><canvas id="whyHeat" width="224" height="224" style="position:absolute;left:0;top:0;border-radius:3px"></canvas></div>
+    </div>
+    <div class="card grow">
+      <h2>Teach it your handwriting</h2>
+      <p class="lead">Got it wrong? Tell it the right letter and add it to the training set, then go to Step 2 and press <b>Train</b> again.</p>
+      <select id="teachLetter"></select> <button class="btn" id="teach">＋ Add this drawing</button>
+      <div id="teachMsg" style="margin-top:8px;font-size:13px;color:var(--muted)"></div>
+      <button class="btn sec" id="teachClear" style="margin-top:6px;display:none">Forget my samples</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 4. HOW ============================ -->
+<section id="tab-how" class="tab">
+  <div class="card">
+    <h2>Step 4 — Convolution, up close</h2>
+    <p class="lead">A <b>filter</b> is a tiny 3×3 grid of numbers. To use it, slide it over the image. At each position: <b>multiply</b> each pixel by the matching filter weight, then <b>add everything up</b>. One number out per position → a <b>feature map</b>.</p>
+    <div class="row" style="align-items:center;margin-bottom:10px">
+      <label>Filter: <select id="hwFilter"></select></label>
+      <label>Image: <select id="hwLetter"></select></label>
+      <button class="btn sec" id="hwPlay">▶ Auto-play</button>
+      <span style="color:var(--muted);font-size:13px">…or click anywhere on the image to place the filter.</span>
+    </div>
+    <div class="row">
+      <div><h3>Image + sliding window</h3><canvas id="hwImg" class="px" width="28" height="28" style="width:336px;height:336px;cursor:crosshair"></canvas></div>
+      <div style="min-width:310px">
+        <h3>The maths at this spot</h3>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div><div style="font-size:12px;color:var(--muted)">pixels (patch)</div><table class="mt" id="hwPatch"></table></div>
+          <div class="big">×</div>
+          <div><div style="font-size:12px;color:var(--muted)">filter weights</div><table class="mt" id="hwW"></table></div>
+          <div class="big">=</div>
+          <div><div style="font-size:12px;color:var(--muted)">products</div><table class="mt" id="hwProd"></table></div>
+        </div>
+        <p style="margin-top:12px">Sum + bias = <b id="hwSum" class="big"></b> → ReLU (negatives become 0) → <b id="hwRelu" class="big"></b></p>
+        <p style="color:var(--muted);font-size:13px">A big positive number means "the stroke I look for is right here".</p>
+      </div>
+      <div><h3>Feature map (being built)</h3><canvas id="hwOut" class="px" width="26" height="26" style="width:312px;height:312px"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>The rest of the pipeline in plain words</h2>
+    <div class="steps">
+      <div class="step"><h4>ReLU</h4><p><code>max(0, x)</code>. Keeps "pattern found" signals, discards "pattern absent". It adds the non-linearity that lets networks learn complex shapes.</p></div>
+      <div class="step"><h4>Max-pooling 2×2</h4><p>Keep only the strongest response in each 2×2 block. Image gets 4× smaller and the model cares less about the exact pixel position.</p></div>
+      <div class="step"><h4>Layer 2</h4><p>Filters look at <i>layer-1 maps</i>, so they combine strokes into bigger things: curves, corners, loops.</p></div>
+      <div class="step"><h4>Dense layer + softmax</h4><p>All 400 features vote for each letter (weighted sum). Softmax turns the votes into probabilities that add to 100%.</p></div>
+      <div class="step"><h4>Weights are shared</h4><p>The same 3×3 filter is used everywhere. That's why a CNN needs far fewer parameters than a plain network — and finds a stroke wherever it appears.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 5. LEARN ============================ -->
+<section id="tab-learn" class="tab">
+  <style>
+    #tab-learn .ct{width:100%;border-collapse:collapse;font-size:13.5px}
+    #tab-learn .ct td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+    #tab-learn .ct td:first-child{width:46%;background:#f8f9fc}
+    #tab-learn .ct td:first-child code{background:none;padding:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;color:#1e3a8a}
+    #tab-learn .ct tr.sub td{background:var(--brand2);font-weight:700;width:auto}
+    #tab-learn details.cb{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}
+    #tab-learn details.cb>summary{cursor:pointer;padding:11px 16px;font-weight:650;font-size:15px}
+    #tab-learn details.cb[open]>summary{border-bottom:1px solid var(--line);background:#fafbff;border-radius:12px 12px 0 0}
+    #tab-learn .cintro{margin:10px 16px;color:var(--muted);font-size:13.5px}
+    #tab-learn details.cb .ct{margin:0 0 6px}
+    #tab-learn .tag{background:var(--brand);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:4px}
+    #tab-learn .ot{width:100%;border-collapse:collapse;font-size:13.5px}
+    #tab-learn .ot th{text-align:left;background:#f1f3f9;padding:8px;font-size:12.5px;color:var(--muted)}
+    #tab-learn .ot td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+    #tab-learn .ot td:first-child{width:26%}
+    #tab-learn .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:10px 0}
+    #tab-learn .flow span{background:var(--brand2);border:1px solid #d6d9ff;border-radius:8px;padding:5px 10px}
+    #tab-learn .flow i{color:var(--muted);font-style:normal}
+  </style>
+
+  <div class="card">
+    <h2>What is a Neural Network (NN)?</h2>
+    <p class="lead">A neural network is a function with millions (here: thousands) of adjustable numbers, which it <b>tunes itself from examples</b> instead of being programmed with rules.</p>
+    <div class="cols2">
+      <div>
+        <h3>The building block: one artificial neuron</h3>
+        <p>A neuron takes some numbers in, multiplies each by a <b>weight</b> (how much it cares about that input), adds them up, adds a <b>bias</b> (a baseline), and passes the total through an <b>activation function</b> (like ReLU: negatives → 0).</p>
+        <div class="flow"><span>inputs</span><i>×</i><span>weights</span><i>→ add up + bias →</i><span>activation</span><i>→</i><span>output</span></div>
+        <p style="font-size:13.5px"><b>Example:</b> "Is it a good beach day?" Inputs: sunshine (0.9), wind (0.2). Weights: +2 for sunshine, −1 for wind. 0.9×2 + 0.2×(−1) = 1.6 → a big positive number → "yes".</p>
+      </div>
+      <div>
+        <h3>Layers make it powerful</h3>
+        <p>Neurons are stacked in <b>layers</b>. The first layer sees raw data (pixels). Each next layer sees the previous layer's outputs, so it can detect <i>combinations</i>: pixels → strokes → curves → letters. "Deep" learning simply means many layers.</p>
+        <h3>How does it learn?</h3>
+        <p>Weights start random. We repeat: <b>guess → measure error (loss) → work out which weights caused it (backpropagation) → nudge them (gradient descent)</b>. After thousands of repeats the numbers settle into something useful. (Exactly what the Train tab shows.)</p>
+      </div>
+    </div>
+    <div class="note"><b>Remember:</b> a network never stores "the letter A looks like this". It only stores numbers (weights). What it "knows" is hidden in those numbers.</div>
+  </div>
+
+  <div class="card">
+    <h2>What is a Convolutional Neural Network (CNN)?</h2>
+    <p class="lead">A CNN is a neural network specially designed for <b>images</b> (anything laid out on a grid). It has three signature tricks:</p>
+    <div class="steps">
+      <div class="step"><h4>1. Convolution (filters)</h4><p>Instead of connecting every pixel to every neuron, a tiny 3×3 filter slides over the picture hunting for one pattern (an edge, a stroke…). Output = a map of where the pattern was found.</p></div>
+      <div class="step"><h4>2. Weight sharing</h4><p>The <i>same</i> filter is used at every position. So a vertical stroke is recognised in the top-left <i>or</i> the bottom-right, and we need very few weights.</p></div>
+      <div class="step"><h4>3. Pooling</h4><p>Shrinks the maps by keeping the strongest response in each block. Makes the network tolerant to small shifts and keeps the work small.</p></div>
+    </div>
+    <h3 style="margin-top:16px">Our network, end to end</h3>
+    <div class="flow"><span>28×28 image</span><i>→</i><span>Conv 8 filters</span><i>→</i><span>ReLU</span><i>→</i><span>Pool → 8×13×13</span><i>→</i><span>Conv 16 filters</span><i>→</i><span>ReLU</span><i>→</i><span>Pool → 16×5×5</span><i>→</i><span>Flatten 400</span><i>→</i><span>Dense → letters</span><i>→</i><span>Softmax %</span></div>
+    <div class="cols2">
+      <div class="note"><b>Why not a plain network for images?</b> A plain layer from 784 pixels to just 128 neurons needs ~100,000 weights and treats a shifted letter as a totally new picture. Our whole CNN has only about <b>3,650 weights</b> (for 6 letters) and finds a stroke wherever it is.</div>
+      <div class="note"><b>What the layers learn:</b> Layer 1 → simple strokes and edges. Layer 2 → curves, corners, loops (combinations of strokes). Dense layer → "this combination of shapes means B". You can see both layers in the <b>Predict</b> tab.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The code, line by line (plain English)</h2>
+    <p class="lead">Everything lives in <code>cnn.py</code> (about 150 lines). Left: the real code. Right: what it does. Click a heading to expand or collapse it. Read in order: <b>forward</b> (guess) → <b>loss_and_grads</b> (blame) → <b>step</b> (learn).</p>
+    <div class="note"><b>Notation cheat-sheet:</b> <code>x</code> images · <code>W</code> filter/weight numbers · <code>b</code> bias · <code>@</code> matrix multiply (many multiply-and-adds at once) · <code>N</code> images in a batch · <code>.shape</code> sizes of an array · <code>reshape / transpose</code> only re-arrange numbers, never change them · <code>d…</code> (e.g. <code>dW</code>) = "how much should this change" (a gradient).</div>
+    <details class="cb"><summary>Imports</summary><p class="cintro">Two tools we borrow.</p><table class="ct">
+<tr><td><code>import numpy as np</code></td><td>Load NumPy, a library that does maths on whole tables of numbers (arrays) at once, very fast. We call it <b>np</b>.</td></tr>
+<tr><td><code>from numpy.lib.stride_tricks import sliding_window_view</code></td><td>Load a helper that hands us every small window of an image (e.g. every 3×3 square) without copying data. This is how we 'slide' a filter.</td></tr>
+</table></details>
+<details class="cb" open><summary>conv_forward — slide the filters over the image</summary><p class="cintro">Used twice (layer 1 and layer 2). For each filter and each position: multiply and add. <i>x</i> = images, <i>W</i> = filters, <i>b</i> = one bias per filter.</p><table class="ct">
+<tr><td><code>def conv_forward(x, W, b):</code></td><td>Define the convolution step. Inputs: the images, the filter weights, the biases.</td></tr>
+<tr><td><code>N, C, H, Wd = x.shape</code></td><td>Read the size of the images: <b>N</b> images in the batch, <b>C</b> channels (1 for black-and-white), <b>H</b> rows, <b>Wd</b> columns.</td></tr>
+<tr><td><code>F, _, k, _ = W.shape</code></td><td>Read the filter bank: <b>F</b> = how many filters, <b>k</b> = filter size (3). The underscores mean 'I don't need this value'.</td></tr>
+<tr><td><code>oh, ow = H - k + 1, Wd - k + 1</code></td><td>How big is the output? A 3×3 window must fit fully inside the image, so a 28-wide image gives 26 positions.</td></tr>
+<tr><td><code>cols = sliding_window_view(x, (k, k), axis=(2, 3))</code></td><td>Cut out <b>every</b> 3×3 window at every position of every image.</td></tr>
+<tr><td><code>cols = cols.transpose(0, 2, 3, 1, 4, 5).reshape(N * oh * ow, C * k * k)</code></td><td>Re-arrange so that <b>each row is one patch</b> flattened into a list of 9 numbers (called 'im2col'). Now one table holds all patches.</td></tr>
+<tr><td><code>out = cols @ W.reshape(F, -1).T + b</code></td><td>The heart of a CNN. Flatten each filter into a row of 9 weights, then <code>@</code> (matrix multiply) computes <b>patch × filter, summed</b> for every patch and every filter at once. Then add the bias.</td></tr>
+<tr><td><code>out = out.reshape(N, oh, ow, F).transpose(0, 3, 1, 2)</code></td><td>Put the numbers back into picture shape: for each image, one <b>feature map</b> per filter.</td></tr>
+<tr><td><code>return out, cols</code></td><td>Hand back the feature maps. Also return the patches — we need them later for learning (backprop).</td></tr>
+</table></details>
+<details class="cb"><summary>conv_backward — who is to blame? (learning for conv layers)</summary><p class="cintro">Backpropagation: we're given the error signal for the layer's output (<i>dout</i>) and must work out (1) how to change the filters, (2) how to change the biases, (3) what error to pass further back.</p><table class="ct">
+<tr><td><code>def conv_backward(dout, cols, x_shape, W):</code></td><td>Define the backward step. <i>dout</i> = error coming from the layer after this one; <i>cols</i> = the patches saved earlier.</td></tr>
+<tr><td><code>N, C, H, Wd = x_shape</code></td><td>Re-read the input sizes.</td></tr>
+<tr><td><code>F, _, k, _ = W.shape</code></td><td>Re-read the filter sizes.</td></tr>
+<tr><td><code>oh, ow = H - k + 1, Wd - k + 1</code></td><td>Output size again (same formula as the forward pass).</td></tr>
+<tr><td><code>d = dout.transpose(0, 2, 3, 1).reshape(-1, F)</code></td><td>Reshape the error so each row lines up with one patch row from the forward pass.</td></tr>
+<tr><td><code>dW = (d.T @ cols).reshape(W.shape)</code></td><td><b>How each filter weight should change.</b> Multiply the errors by the patches that produced them: a weight that saw bright pixels when the error was high is most 'to blame'.</td></tr>
+<tr><td><code>db = d.sum(axis=0)</code></td><td>Bias gradient = just the total error for each filter.</td></tr>
+<tr><td><code>dcols = (d @ W.reshape(F, -1)).reshape(N, oh, ow, C, k, k)</code></td><td>Error for every pixel inside every patch (needed to keep sending blame backwards to the previous layer).</td></tr>
+<tr><td><code>dx = np.zeros(x_shape)</code></td><td>Make an empty image-shaped box to collect the error for the layer's input.</td></tr>
+<tr><td><code>for i in range(k):</code></td><td>Loop over the 3 rows of the filter window…</td></tr>
+<tr><td><code>    for j in range(k):</code></td><td>…and the 3 columns: 9 spots in total.</td></tr>
+<tr><td><code>        dx[:, :, i:i + oh, j:j + ow] += dcols[:, :, :, :, i, j].transpose(0, 3, 1, 2)</code></td><td>Add the error of spot (i, j) back onto the pixel it came from. Windows overlap, so each pixel receives several contributions and they add up.</td></tr>
+<tr><td><code>return dx, dW, db</code></td><td>Return: error for the input, change for the filters, change for the biases.</td></tr>
+</table></details>
+<details class="cb"><summary>ReLU — keep only the positive signals</summary><p class="cintro">A simple switch that makes the network able to learn curvy, complex shapes (not just straight-line maths).</p><table class="ct">
+<tr><td><code>def relu_forward(x):</code></td><td>Forward ReLU.</td></tr>
+<tr><td><code>return np.maximum(x, 0)</code></td><td>Every negative number becomes 0, positives stay. 'Pattern found' survives, 'pattern absent' is silenced.</td></tr>
+<tr><td><code>def relu_backward(dout, x):</code></td><td>Backward ReLU.</td></tr>
+<tr><td><code>return dout * (x &gt; 0)</code></td><td>Error may flow back only where the input was positive (<code>x &gt; 0</code> is 1 there, else 0). A silenced neuron can't be blamed.</td></tr>
+</table></details>
+<details class="cb"><summary>pool_forward / pool_backward — shrink, keep the strongest</summary><p class="cintro">Max-pooling cuts each 2×2 block down to its largest value: the picture becomes 4× smaller and a few pixels of shifting no longer matters.</p><table class="ct">
+<tr><td><code>def pool_forward(x):</code></td><td>Define 2×2 max-pooling.</td></tr>
+<tr><td><code>N, C, H, W = x.shape</code></td><td>Read the sizes.</td></tr>
+<tr><td><code>H2, W2 = H // 2, W // 2</code></td><td>Half the height and width (<code>//</code> drops any odd leftover row/column, e.g. 11 → 5).</td></tr>
+<tr><td><code>xr = x[:, :, :H2 * 2, :W2 * 2].reshape(N, C, H2, 2, W2, 2)</code></td><td>Trim to an even size, then reshape so every 2×2 block gets its own two small axes.</td></tr>
+<tr><td><code>return xr.max(axis=(3, 5)), xr</code></td><td>Take the maximum of each block. Also return <i>xr</i> so the backward pass knows who won.</td></tr>
+<tr class="sub"><td colspan="2">Backward</td></tr>
+<tr><td><code>def pool_backward(dout, xr, x_shape):</code></td><td>Define the backward step for pooling.</td></tr>
+<tr><td><code>out = xr.max(axis=(3, 5), keepdims=True)</code></td><td>Recompute each block's winning value (keeping the shape so we can compare).</td></tr>
+<tr><td><code>mask = (xr == out)</code></td><td>True for the pixel(s) that won their block, False for losers.</td></tr>
+<tr><td><code>mask = mask / mask.sum(axis=(3, 5), keepdims=True)</code></td><td>If two pixels tie, split the credit evenly between them.</td></tr>
+<tr><td><code>dxr = mask * dout[:, :, :, None, :, None]</code></td><td>Send the error <b>only to the winners</b>; losers get zero (they didn't affect the output).</td></tr>
+<tr><td><code>N, C, H2, _, W2, _ = xr.shape</code></td><td>Read block layout.</td></tr>
+<tr><td><code>dx = np.zeros(x_shape)</code></td><td>Empty box with the original (un-shrunk) size.</td></tr>
+<tr><td><code>dx[:, :, :H2 * 2, :W2 * 2] = dxr.reshape(N, C, H2 * 2, W2 * 2)</code></td><td>Put the errors back in the full-size picture. Any trimmed row/column stays 0.</td></tr>
+<tr><td><code>return dx</code></td><td>Return the error for the pooling layer's input.</td></tr>
+</table></details>
+<details class="cb"><summary>softmax — scores into probabilities</summary><p class="cintro">Turns the 6 raw scores into 6 probabilities that add to 100%.</p><table class="ct">
+<tr><td><code>def softmax(z):</code></td><td>Define softmax; z = scores for each letter.</td></tr>
+<tr><td><code>z = z - z.max(axis=1, keepdims=True)</code></td><td>Subtract the biggest score first. The result is mathematically the same but avoids giant numbers that would crash the computer.</td></tr>
+<tr><td><code>e = np.exp(z)</code></td><td>Raise <i>e</i> to each score: always positive, and bigger scores grow much bigger.</td></tr>
+<tr><td><code>return e / e.sum(axis=1, keepdims=True)</code></td><td>Divide by the total so everything sums to 1 (=100%).</td></tr>
+</table></details>
+<details class="cb" open><summary>class CNN — __init__: build the network with random weights</summary><p class="cintro">The <b>weights</b> are all the numbers the network can learn. They start random, which is why an untrained network guesses.</p><table class="ct">
+<tr><td><code>class CNN:</code></td><td>Define the network as a bundle of data (weights) + actions (forward, learn).</td></tr>
+<tr><td><code>def __init__(self, n_classes, f1=8, f2=16, seed=0):</code></td><td>Build a new network. <i>n_classes</i> = number of letters; layer 1 gets 8 filters, layer 2 gets 16; <i>seed</i> makes the randomness repeatable.</td></tr>
+<tr><td><code>rng = np.random.default_rng(seed)</code></td><td>Create the random-number generator.</td></tr>
+<tr><td><code>self.n_classes, self.f1, self.f2 = n_classes, f1, f2</code></td><td>Remember the settings.</td></tr>
+<tr><td><code>self.p = {</code></td><td><b>p</b> = a dictionary holding every learnable number.</td></tr>
+<tr><td><code>&quot;W1&quot;: rng.normal(0, np.sqrt(2 / 9), (f1, 1, 3, 3)),</code></td><td>Layer-1 filters: 8 filters × 1 channel × 3×3, random. The <code>sqrt(2/9)</code> scale ('He initialisation') keeps signals from exploding or fading.</td></tr>
+<tr><td><code>&quot;b1&quot;: np.zeros(f1),</code></td><td>One bias per layer-1 filter, starting at 0.</td></tr>
+<tr><td><code>&quot;W2&quot;: rng.normal(0, np.sqrt(2 / (f1 * 9)), (f2, f1, 3, 3)),</code></td><td>Layer-2 filters: 16 filters, each looking at <b>all 8</b> maps from layer 1 (that's how strokes combine into shapes).</td></tr>
+<tr><td><code>&quot;b2&quot;: np.zeros(f2),</code></td><td>One bias per layer-2 filter.</td></tr>
+<tr><td><code>&quot;W3&quot;: rng.normal(0, np.sqrt(1 / (f2 * 25)), (f2 * 25, n_classes)),</code></td><td>The final voting layer: each of the 400 (16 × 5 × 5) features gets one weight per letter.</td></tr>
+<tr><td><code>&quot;b3&quot;: np.zeros(n_classes),</code></td><td>One bias per letter.</td></tr>
+<tr><td><code>}</code></td><td>End of the weights dictionary.</td></tr>
+<tr><td><code>self.m = {k: np.zeros_like(v) for k, v in self.p.items()}</code></td><td>Optimiser memory #1: for each weight, a running average of its recent gradients (like momentum).</td></tr>
+<tr><td><code>self.v = {k: np.zeros_like(v) for k, v in self.p.items()}</code></td><td>Optimiser memory #2: running average of squared gradients (tells how bumpy each weight's path is).</td></tr>
+<tr><td><code>self.t = 0</code></td><td>Counts how many updates have been made.</td></tr>
+</table></details>
+<details class="cb" open><summary>forward — the guess (this is what 'predict' does)</summary><p class="cintro">Data flows left to right through every layer. Each result is stored in <i>c</i> (a 'cache') — it's what the Predict tab draws!</p><table class="ct">
+<tr><td><code>def forward(self, x):</code></td><td>Run a batch of images through the network.</td></tr>
+<tr><td><code>p, c = self.p, {}</code></td><td>Shorthand for the weights, and an empty cache to store each layer's output.</td></tr>
+<tr><td><code>c[&quot;x&quot;] = x</code></td><td>Store the input image.</td></tr>
+<tr><td><code>c[&quot;z1&quot;], c[&quot;cols1&quot;] = conv_forward(x, p[&quot;W1&quot;], p[&quot;b1&quot;])</code></td><td><b>Conv layer 1</b>: 8 filters slide over the 28×28 image → 8 maps of 26×26.</td></tr>
+<tr><td><code>c[&quot;a1&quot;] = relu_forward(c[&quot;z1&quot;])</code></td><td>ReLU: negative values → 0.</td></tr>
+<tr><td><code>c[&quot;p1&quot;], c[&quot;xr1&quot;] = pool_forward(c[&quot;a1&quot;])</code></td><td>Max-pool: 26×26 → 13×13.</td></tr>
+<tr><td><code>c[&quot;z2&quot;], c[&quot;cols2&quot;] = conv_forward(c[&quot;p1&quot;], p[&quot;W2&quot;], p[&quot;b2&quot;])</code></td><td><b>Conv layer 2</b>: 16 filters over those 8 maps → 16 maps of 11×11.</td></tr>
+<tr><td><code>c[&quot;a2&quot;] = relu_forward(c[&quot;z2&quot;])</code></td><td>ReLU again.</td></tr>
+<tr><td><code>c[&quot;p2&quot;], c[&quot;xr2&quot;] = pool_forward(c[&quot;a2&quot;])</code></td><td>Max-pool again: 11×11 → 5×5.</td></tr>
+<tr><td><code>c[&quot;flat&quot;] = c[&quot;p2&quot;].reshape(len(x), -1)</code></td><td>Flatten the 16 maps of 5×5 into one list of <b>400 numbers</b> per image — the network's summary of the letter.</td></tr>
+<tr><td><code>c[&quot;logits&quot;] = c[&quot;flat&quot;] @ p[&quot;W3&quot;] + p[&quot;b3&quot;]</code></td><td><b>Dense layer</b>: every letter's score = a weighted sum of all 400 numbers + bias.</td></tr>
+<tr><td><code>c[&quot;probs&quot;] = softmax(c[&quot;logits&quot;])</code></td><td>Scores → probabilities.</td></tr>
+<tr><td><code>return c[&quot;probs&quot;], c</code></td><td>Return the answer and all intermediate results.</td></tr>
+<tr><td><code>def predict(self, x):</code></td><td>A shortcut for when we only want the answer.</td></tr>
+<tr><td><code>return self.forward(x)[0]</code></td><td>Run forward and keep only the probabilities (index 0).</td></tr>
+</table></details>
+<details class="cb" open><summary>loss_and_grads — measure the error, then blame (backpropagation)</summary><p class="cintro">Runs the guess, scores it, then walks <b>backwards</b> through the layers computing a gradient for every weight: 'if you were slightly bigger, would the loss go up or down?'</p><table class="ct">
+<tr><td><code>def loss_and_grads(self, x, y):</code></td><td>x = images, y = the true letter numbers.</td></tr>
+<tr><td><code>probs, c = self.forward(x)</code></td><td>Step 1 — make the guess.</td></tr>
+<tr><td><code>N = len(x)</code></td><td>Number of images in the batch.</td></tr>
+<tr><td><code>loss = -np.log(probs[np.arange(N), y] + 1e-12).mean()</code></td><td>Step 2 — <b>cross-entropy loss</b>. For each image take the probability given to the <i>correct</i> letter; <code>-log</code> makes 100% → 0 (perfect) and 1% → large (bad). Average over the batch. <code>1e-12</code> prevents log(0).</td></tr>
+<tr><td><code>g = {}</code></td><td>Dictionary to collect the gradients.</td></tr>
+<tr><td><code>dlogits = probs.copy()</code></td><td>Start the blame at the output: the gradient of softmax+cross-entropy is simply (probabilities − correct answer).</td></tr>
+<tr><td><code>dlogits[np.arange(N), y] -= 1</code></td><td>Subtract 1 at the correct letter, i.e. 'you should have said more here'.</td></tr>
+<tr><td><code>dlogits /= N</code></td><td>Average over the batch.</td></tr>
+<tr><td><code>g[&quot;W3&quot;] = c[&quot;flat&quot;].T @ dlogits</code></td><td>Gradient for the dense weights: features × output error.</td></tr>
+<tr><td><code>g[&quot;b3&quot;] = dlogits.sum(0)</code></td><td>Gradient for the dense biases.</td></tr>
+<tr><td><code>dflat = dlogits @ self.p[&quot;W3&quot;].T</code></td><td>Push the blame back onto the 400 features.</td></tr>
+<tr><td><code>dp2 = dflat.reshape(c[&quot;p2&quot;].shape)</code></td><td>Re-shape the 400 numbers into 16 maps of 5×5 again.</td></tr>
+<tr><td><code>da2 = pool_backward(dp2, c[&quot;xr2&quot;], c[&quot;a2&quot;].shape)</code></td><td>Undo pooling 2: blame goes to the winners.</td></tr>
+<tr><td><code>dz2 = relu_backward(da2, c[&quot;z2&quot;])</code></td><td>Undo ReLU 2: silenced neurons get no blame.</td></tr>
+<tr><td><code>dp1, g[&quot;W2&quot;], g[&quot;b2&quot;] = conv_backward(dz2, c[&quot;cols2&quot;], c[&quot;p1&quot;].shape, self.p[&quot;W2&quot;])</code></td><td>Undo conv layer 2: get the layer-2 filter gradients and the blame for layer 1's output.</td></tr>
+<tr><td><code>da1 = pool_backward(dp1, c[&quot;xr1&quot;], c[&quot;a1&quot;].shape)</code></td><td>Undo pooling 1.</td></tr>
+<tr><td><code>dz1 = relu_backward(da1, c[&quot;z1&quot;])</code></td><td>Undo ReLU 1.</td></tr>
+<tr><td><code>_, g[&quot;W1&quot;], g[&quot;b1&quot;] = conv_backward(dz1, c[&quot;cols1&quot;], x.shape, self.p[&quot;W1&quot;])</code></td><td>Undo conv layer 1: layer-1 filter gradients. The first value (blame on the image itself) is not needed, hence <code>_</code>.</td></tr>
+<tr><td><code>return loss, g, probs</code></td><td>Hand back the score, every gradient, and the guesses.</td></tr>
+</table></details>
+<details class="cb"><summary>step — Adam: nudge every weight a little</summary><p class="cintro">Adam is a smart version of 'walk downhill'. It uses each weight's recent history to pick a sensible step size.</p><table class="ct">
+<tr><td><code>def step(self, grads, lr=0.003, b1=0.9, b2=0.999, eps=1e-8):</code></td><td><i>lr</i> = learning rate (how big a step); <i>b1, b2</i> = how long the memories last; <i>eps</i> avoids dividing by zero.</td></tr>
+<tr><td><code>self.t += 1</code></td><td>Count this update.</td></tr>
+<tr><td><code>for k in self.p:</code></td><td>Go through every group of weights (W1, b1, W2, …).</td></tr>
+<tr><td><code>self.m[k] = b1 * self.m[k] + (1 - b1) * grads[k]</code></td><td>Update the running average of the gradient (the 'direction we keep being pushed').</td></tr>
+<tr><td><code>self.v[k] = b2 * self.v[k] + (1 - b2) * grads[k] ** 2</code></td><td>Update the running average of the squared gradient (how large/noisy the pushes are).</td></tr>
+<tr><td><code>mh = self.m[k] / (1 - b1 ** self.t)</code></td><td>Correct the early bias (the memories start at 0).</td></tr>
+<tr><td><code>vh = self.v[k] / (1 - b2 ** self.t)</code></td><td>Same correction for the second memory.</td></tr>
+<tr><td><code>self.p[k] -= lr * mh / (np.sqrt(vh) + eps)</code></td><td><b>The learning itself.</b> Move each weight <i>against</i> its gradient (minus). Big, consistent gradient → confident step; noisy gradient → smaller step.</td></tr>
+<tr><td><code>def clone(self):</code></td><td>Make an independent copy of the network.</td></tr>
+<tr><td><code>n = CNN(self.n_classes, self.f1, self.f2)</code></td><td>Build a blank network with the same shape…</td></tr>
+<tr><td><code>n.p = {k: v.copy() for k, v in self.p.items()}</code></td><td>…and copy every weight into it (so changes to one don't affect the other).</td></tr>
+<tr><td><code>return n</code></td><td>Return the copy (the optimiser memories are copied the same way).</td></tr>
+</table></details>
+<details class="cb"><summary>The training loop (from server.py) — the 4 steps in 4 lines</summary><p class="cintro">This is the loop you watch in the Train tab. It repeats for every batch of every epoch.</p><table class="ct">
+<tr><td><code>xb = self._augment(xe[ids], rng)</code></td><td>Take a batch of letters and shift each one by up to 2 pixels randomly, so the network learns 'a letter is a letter wherever it sits'.</td></tr>
+<tr><td><code>loss, g, probs = self.model.loss_and_grads(xb[:, None], ye[ids])</code></td><td>Steps 1–3: guess → measure error → backpropagate. (<code>[:, None]</code> adds the 'channel' axis.)</td></tr>
+<tr><td><code>self.model.step(g, lr=lr)</code></td><td>Step 4: adjust every weight a tiny bit.</td></tr>
+<tr><td><code>acc = float((probs.argmax(1) == ye[ids]).mean())</code></td><td>Accuracy on this batch: for each image take the letter with the highest probability (<code>argmax</code>), check if it equals the truth, and average.</td></tr>
+<tr><td><code>dy, dx = rng.integers(-2, 3, 2)</code></td><td>(Inside <code>_augment</code>) pick a random shift of −2…+2 pixels up/down and left/right.</td></tr>
+<tr><td><code>out[i] = np.roll(np.roll(im, dy, 0), dx, 1)</code></td><td>Shift the image by that amount (<code>np.roll</code> slides pixels, wrapping around the border).</td></tr>
+</table></details>
+  </div>
+
+  <div class="card">
+    <h2>Other types of neural networks</h2>
+    <p class="lead">A CNN is one family. Different data shapes call for different designs:</p>
+    <div style="overflow:auto"><table class="ot"><tr><th>Type</th><th>Key idea</th><th>Typically used for</th></tr>
+    <tr><td><b>Perceptron / MLP (Feed-forward, 'dense' network)</b></td><td>Layers of neurons, every neuron connected to every neuron in the next layer. Data flows one way.</td><td>Tabular data (prices, risk scores), simple classification. The last layer of our CNN is exactly this.</td></tr>
+<tr><td><b>CNN — Convolutional NN <span class='tag'>this app</span></b></td><td>Small shared filters slide over a grid; pooling shrinks it. Understands local patterns and where they are.</td><td>Images, video frames, medical scans, handwriting, also audio spectrograms.</td></tr>
+<tr><td><b>ResNet / modern deep CNNs</b></td><td>A CNN with 'skip connections' that add a layer's input to its output, so networks can be 50–1000 layers deep and still train.</td><td>State-of-the-art image classification and detection.</td></tr>
+<tr><td><b>RNN — Recurrent NN</b></td><td>Reads a sequence step by step and keeps a <b>memory</b> (hidden state) of what came before.</td><td>Text, speech, time series — earlier-generation language models.</td></tr>
+<tr><td><b>LSTM / GRU</b></td><td>RNNs with 'gates' that decide what to remember and forget, fixing the problem of forgetting long-ago things.</td><td>Speech recognition, forecasting, translation (pre-2018).</td></tr>
+<tr><td><b>Transformer</b></td><td>Uses <b>attention</b>: every word looks at every other word at once to decide what matters. Easy to train in parallel.</td><td>ChatGPT/Claude-style language models, translation, and Vision Transformers for images.</td></tr>
+<tr><td><b>Autoencoder</b></td><td>Squeezes the input into a tiny code, then rebuilds it. Learns a compact summary of the data.</td><td>Denoising, compression, anomaly detection.</td></tr>
+<tr><td><b>GAN — Generative Adversarial Network</b></td><td>Two networks compete: a <b>generator</b> forges data, a <b>discriminator</b> tries to spot fakes. Both improve.</td><td>Realistic faces/images, style transfer, data augmentation.</td></tr>
+<tr><td><b>Diffusion model</b></td><td>Learns to remove noise step by step; start from pure noise and it 'denoises' into a new image.</td><td>Image generators (Stable Diffusion, DALL·E style), audio and video.</td></tr>
+<tr><td><b>U-Net</b></td><td>A CNN shaped like a U: shrink to understand, then expand back to full size with shortcuts, giving a prediction for every pixel.</td><td>Medical image segmentation, diffusion models.</td></tr>
+<tr><td><b>GNN — Graph Neural Network</b></td><td>Nodes pass messages to their neighbours along the edges of a graph.</td><td>Molecules / drug discovery, social networks, maps and traffic.</td></tr>
+<tr><td><b>Deep Q-Network / policy networks (Reinforcement learning)</b></td><td>A network that picks actions and learns from rewards, not labelled answers.</td><td>Game-playing (Atari, Go), robotics.</td></tr>
+<tr><td><b>Self-Organising Map, Hopfield, Boltzmann</b></td><td>Older, specialised networks: SOMs cluster data on a grid; Hopfield nets store and recall patterns.</td><td>Clustering and associative memory; mostly of historical/teaching interest today.</td></tr>
+    </table></div>
+    <div class="note"><b>Rule of thumb:</b> grid data (images) → CNN · sequences (text, audio, time) → Transformer (or RNN/LSTM) · generating new things → GAN / diffusion · relationships between things → GNN · table of numbers → plain MLP.</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ======================= helpers ======================= */
+const $ = s => document.querySelector(s);
+const el = (t, props = {}, kids = []) => { const e = Object.assign(document.createElement(t), props); kids.forEach(k => e.append(k)); return e; };
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix = (c1, c2, t) => [0, 1, 2].map(i => Math.round(lerp(c1[i], c2[i], clamp(t, 0, 1))));
+
+// colour maps -> [r,g,b]
+const cmGray = v => { const g = Math.round(clamp(v, 0, 1) * 255); return [g, g, g]; };
+const cmSeq = v => v < .5 ? mix([12, 12, 22], [217, 119, 6], v * 2) : mix([217, 119, 6], [255, 236, 170], (v - .5) * 2);
+const cmDiv = v => v >= 0 ? mix([255, 255, 255], [220, 38, 38], clamp(v, 0, 1)) : mix([255, 255, 255], [37, 99, 235], clamp(-v, 0, 1));
+
+// draw a 2D array into a (natively sized) canvas; CSS scales it up
+function paint(cv, arr, cmap, vmax) {
+  const h = arr.length, w = arr[0].length;
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), id = ctx.createImageData(w, h);
+  if (vmax === undefined) vmax = Math.max(1e-6, ...arr.flat().map(Math.abs));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = cmap(arr[y][x] / vmax), o = (y * w + x) * 4;
+    id.data[o] = c[0]; id.data[o + 1] = c[1]; id.data[o + 2] = c[2]; id.data[o + 3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+function mapCanvas(arr, cmap, px, vmax) {
+  const c = el('canvas', { className: 'px' });
+  paint(c, arr, cmap, vmax);
+  c.style.width = arr[0].length * px + 'px'; c.style.height = arr.length * px + 'px';
+  return c;
+}
+const fig = (cv, label) => el('figure', {}, [cv, el('div', { textContent: label })]);
+
+/* ======================= global state ======================= */
+let ALL = [], sel = ['A', 'B', 'C', 'D', 'E', 'F'], lastStatus = {}, modelLetters = [], currentImg = null;
+const LRS = [0.0005, 0.001, 0.002, 0.003, 0.006, 0.02], BS = [16, 32, 64, 128];
+
+/* ======================= tabs ======================= */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.t));
+  if (b.dataset.t === 'how') initHow();
+  if (b.dataset.t === 'predict') { fillTeach(); }
+  if (b.dataset.t === 'train') { drawCharts(); }
+});
+
+/* ======================= 1. DATA ======================= */
+function buildChips() {
+  const box = $('#chips'); box.innerHTML = '';
+  ALL.forEach(L => {
+    const c = el('button', { className: 'chip' + (sel.includes(L) ? ' on' : ''), textContent: L });
+    c.onclick = () => {
+      if (sel.includes(L)) { if (sel.length > 2) sel = sel.filter(x => x !== L); }
+      else if (sel.length < 10) sel = [...sel, L].sort();
+      else alert('Pick at most 10 letters (keeps training fast).');
+      selChanged();
+    };
+    box.append(c);
+  });
+}
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { sel = b.dataset.p.split('').sort(); selChanged(); });
+async function selChanged() {
+  buildChips(); $('#trLetters').textContent = sel.join(' ');
+  const box = $('#samples'); box.innerHTML = '';
+  for (const L of sel) {
+    const row = el('div', { className: 'letterrow' }, [el('b', { textContent: L })]);
+    const s = el('div', { className: 'samples' }); row.append(s); box.append(row);
+    api('/api/samples', { letter: L, n: 10 }).then(r => (r.images || []).forEach(img => {
+      const c = mapCanvas(img, cmGray, 2, 1); c.style.width = c.style.height = '56px';
+      c.onclick = () => showPixels(img); s.append(c);
+    }));
+  }
+  fillMl();
+}
+function showPixels(img) {
+  currentImg = img;
+  const g = $('#pixgrid'); g.innerHTML = '';
+  img.forEach(row => row.forEach(v => {
+    const p = Math.round(v * 255), c = el('div', { textContent: p === 0 ? '' : p });
+    c.style.background = `rgb(${p},${p},${p})`; c.style.color = p > 140 ? '#000' : '#bbb'; g.append(c);
+  }));
+  paint($('#pixbig'), img, cmGray, 1);
+}
+
+/* ======================= 2. TRAIN ======================= */
+const ep = $('#ep'), lr = $('#lr'), bs = $('#bs'), dl = $('#dl');
+function sliders() {
+  $('#vEp').textContent = ep.value; $('#vLr').textContent = LRS[lr.value]; $('#vBs').textContent = BS[bs.value];
+  $('#vDl').textContent = dl.value == 0 ? 'off' : dl.value + ' ms';
+}
+[ep, lr, bs, dl].forEach(s => s.oninput = sliders); sliders();
+
+async function startTrain(reset) {
+  if (lastStatus.running) return;
+  const r = await api('/api/train', { letters: sel, epochs: +ep.value, lr: LRS[lr.value], batch: BS[bs.value], delay: dl.value / 1000, reset });
+  if (r.error) return alert(r.error);
+  poll();
+}
+$('#go').onclick = () => startTrain(false);
+$('#fresh').onclick = () => startTrain(true);
+$('#stop').onclick = () => api('/api/stop', {});
+
+let pollTimer = null;
+async function poll() {
+  clearTimeout(pollTimer);
+  const s = await api('/api/status'); lastStatus = s; render(s);
+  if (s.running) pollTimer = setTimeout(poll, 350);
+}
+function render(s) {
+  const run = !!s.running;
+  $('#go').style.display = run ? 'none' : ''; $('#fresh').style.display = run ? 'none' : ''; $('#stop').style.display = run ? '' : 'none';
+  $('#prog').style.width = ((s.progress || 0) * 100) + '%';
+  $('#trmsg').textContent = run ? `Training… epoch ${(s.epoch || 0) + 1}` : (s.message === 'stopped' ? 'Stopped.' : (s.epoch ? 'Done.' : ''));
+  modelLetters = s.letters || modelLetters;
+  const ta = s.test_acc || [];
+  $('#pill').textContent = s.epoch ? `Model: ${modelLetters.join('')} · ${s.epoch} epochs · test accuracy ${(ta[ta.length - 1] * 100).toFixed(1)}%` : 'Model: untrained (random weights)';
+  drawCharts();
+  const n = (s.filter_snaps || []).length;
+  const snap = $('#snap'); const atEnd = +snap.value >= +snap.max;
+  snap.max = Math.max(0, n - 1); if (run && atEnd) snap.value = snap.max;
+  showSnap(); renderCM(s);
+}
+function chart(cv, series, o) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const L = 38, R = 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
+  const xmax = Math.max(1, o.xmax || 1), ymax = o.ymax, ymin = o.ymin || 0;
+  g.font = '11px sans-serif'; g.fillStyle = '#667085'; g.strokeStyle = '#e4e7ee'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - ph * i / 4; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
+    g.fillText((ymin + (ymax - ymin) * i / 4).toFixed(o.dec ?? 1), 4, y + 4);
+  }
+  g.fillText(o.xlabel || '', L, H - 5);
+  series.forEach(s => {
+    g.strokeStyle = s.color; g.fillStyle = s.color; g.lineWidth = s.w || 2; g.beginPath();
+    s.pts.forEach(([x, y], i) => { const px = L + pw * x / xmax, py = T + ph - ph * clamp((y - ymin) / (ymax - ymin), 0, 1); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    g.stroke();
+    if (s.dots) s.pts.forEach(([x, y]) => { g.beginPath(); g.arc(L + pw * x / xmax, T + ph - ph * clamp((y - ymin) / (ymax - ymin), 0, 1), 3.5, 0, 7); g.fill(); });
+  });
+}
+function drawCharts() {
+  const s = lastStatus; if (!s.step) { chart($('#chLoss'), [], { ymax: 3, xmax: 1, xlabel: 'training steps →' }); chart($('#chAcc'), [], { ymax: 1, xmax: 1, xlabel: 'training steps →', dec: 1 }); return; }
+  const xmax = s.step.length, sm = (a, k = 5) => a.map((_, i) => { const w = a.slice(Math.max(0, i - k), i + 1); return w.reduce((x, y) => x + y, 0) / w.length; });
+  const ex = s.epoch_end || [];
+  chart($('#chLoss'), [
+    { pts: s.loss.map((y, i) => [i, y]), color: '#c7d2fe', w: 1.5 },
+    { pts: sm(s.loss).map((y, i) => [i, y]), color: '#4f46e5', w: 2 },
+    { pts: ex.map((x, i) => [x, s.test_loss[i]]), color: '#16a34a', dots: true },
+  ], { ymax: Math.max(1.2, Math.ceil(Math.max(...s.loss.slice(0, 40)) * 2) / 2), xmax, xlabel: 'training steps →', dec: 1 });
+  chart($('#chAcc'), [
+    { pts: s.acc.map((y, i) => [i, y]), color: '#c7d2fe', w: 1.5 },
+    { pts: ex.map((x, i) => [x, s.train_acc[i]]), color: '#f59e0b', dots: true },
+    { pts: ex.map((x, i) => [x, s.test_acc[i]]), color: '#16a34a', dots: true },
+  ], { ymax: 1, xmax, xlabel: 'training steps →', dec: 1 });
+}
+function showSnap() {
+  const s = lastStatus, i = +$('#snap').value; $('#vSnap').textContent = i === 0 ? '0 (before training)' : i;
+  const box = $('#filters'); box.innerHTML = '';
+  const snaps = s.filter_snaps || []; if (!snaps.length) { box.textContent = 'Press Train to begin.'; return; }
+  const all = snaps.flat(2).map(Math.abs), vmax = Math.max(...all);
+  snaps[i].forEach((f, k) => box.append(fig(mapCanvas(f, cmDiv, 38, vmax), 'F' + (k + 1))));
+  const p = s.probe; if (!p || !p.hist[i]) return;
+  paint($('#probeImg'), p.img, cmGray, 1);
+  const pr = p.hist[i], top = pr.indexOf(Math.max(...pr)), L = s.letters;
+  $('#probeSay').innerHTML = `True letter: <b>${L[p.label]}</b><br>Model says: <b style="color:${top === p.label ? '#16a34a' : '#dc2626'}">${L[top]}</b> (${(pr[top] * 100).toFixed(0)}%)`;
+  probBars($('#probeBars'), L, pr, p.label);
+}
+$('#snap').oninput = showSnap;
+function probBars(box, letters, probs, mark) {
+  box.innerHTML = ''; const top = probs.indexOf(Math.max(...probs));
+  letters.forEach((L, i) => {
+    const r = el('div', { className: 'pr' + (i === top ? ' top' : '') }, [el('b', { textContent: L + (i === mark ? '✓' : '') }),
+      el('div', { className: 'bar' }, [el('i', { style: `width:${probs[i] * 100}%` })]), el('span', { textContent: (probs[i] * 100).toFixed(0) + '%' })]);
+    box.append(r);
+  });
+}
+function renderCM(s) {
+  const box = $('#cm'); if (!s.confusion) { box.textContent = 'Appears after the first epoch.'; return; }
+  const L = s.letters, cm = s.confusion, t = el('table', { className: 'cm' });
+  t.append(el('tr', {}, [el('th'), ...L.map(l => el('th', { textContent: l }))]));
+  cm.forEach((row, i) => {
+    const sum = row.reduce((a, b) => a + b, 0) || 1;
+    t.append(el('tr', {}, [el('th', { textContent: L[i] }), ...row.map((v, j) => {
+      const f = v / sum, td = el('td', { textContent: v || '' });
+      const c = i === j ? mix([255, 255, 255], [22, 163, 74], f) : mix([255, 255, 255], [220, 38, 38], Math.min(1, f * 2.5));
+      td.style.background = `rgb(${c})`; td.style.color = f > .6 ? '#fff' : '#111'; return td;
+    })]));
+  });
+  box.innerHTML = ''; box.append(t);
+}
+function fillMl() {
+  const m = $('#mlLetter'); m.innerHTML = ''; sel.forEach(L => m.append(el('option', { textContent: L })));
+}
+$('#ml').onclick = async () => {
+  const r = await api('/api/micro', { letter: $('#mlLetter').value, letters: sel });
+  if (r.error) return alert(r.error);
+  const out = $('#mlOut'); out.innerHTML = '';
+  const head = el('div', { style: 'display:flex;gap:12px;align-items:center;margin-bottom:6px' }, [mapCanvas(r.img, cmGray, 3, 1), el('div', { innerHTML: `Practising on one <b>${r.letters[r.true]}</b>.<br><span style="color:var(--muted);font-size:13px">P(correct) = how sure the model is of the right answer</span>` })]);
+  out.append(head);
+  r.steps.forEach(s => out.append(el('div', { className: 'pr', style: 'display:grid;grid-template-columns:54px 1fr 110px;gap:8px;align-items:center;font-size:13px;margin:2px 0' }, [
+    el('span', { textContent: s.step === 0 ? 'before' : 'step ' + s.step }),
+    el('div', { className: 'bar' }, [el('i', { style: `width:${s.p_true * 100}%;background:#16a34a` })]),
+    el('span', { textContent: `${(s.p_true * 100).toFixed(0)}%  loss ${s.loss.toFixed(2)}` })])));
+};
+
+/* ======================= 3. PREDICT ======================= */
+const dc = $('#draw'), dg = dc.getContext('2d'); let drawing = false, last = null, tmr = null, hasInk = false;
+function clearDraw() { dg.fillStyle = '#000'; dg.fillRect(0, 0, 280, 280); hasInk = false; }
+clearDraw(); dg.lineCap = dg.lineJoin = 'round'; dg.strokeStyle = '#fff'; dg.lineWidth = 20;
+const pos = e => { const r = dc.getBoundingClientRect(); return [(e.clientX - r.left) * 280 / r.width, (e.clientY - r.top) * 280 / r.height]; };
+dc.onpointerdown = e => { drawing = true; dc.setPointerCapture(e.pointerId); last = pos(e); dg.beginPath(); dg.arc(...last, 10, 0, 7); dg.fillStyle = '#fff'; dg.fill(); hasInk = true; };
+dc.onpointermove = e => { if (!drawing) return; const p = pos(e); dg.beginPath(); dg.moveTo(...last); dg.lineTo(...p); dg.stroke(); last = p; schedule(); };
+dc.onpointerup = () => { drawing = false; schedule(); };
+$('#clr').onclick = () => { clearDraw(); $('#big').textContent = '?'; $('#conf').textContent = '—'; $('#probs').innerHTML = ''; $('#pipe').innerHTML = ''; paint($('#seen'), Array.from({ length: 28 }, () => Array(28).fill(0)), cmGray, 1); };
+function schedule() { clearTimeout(tmr); tmr = setTimeout(runPredict, 90); }
+
+// crop to ink, scale into 20x20, centre by centre-of-mass in 28x28 (the EMNIST recipe)
+function preprocess() {
+  const d = dg.getImageData(0, 0, 280, 280).data; let x0 = 280, y0 = 280, x1 = -1, y1 = -1;
+  for (let y = 0; y < 280; y++) for (let x = 0; x < 280; x++) if (d[(y * 280 + x) * 4] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, s = Math.max(w, h), cx = x0 + w / 2, cy = y0 + h / 2;
+  const t = document.createElement('canvas'); t.width = t.height = 20; const tg = t.getContext('2d');
+  tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.fillStyle = '#000'; tg.fillRect(0, 0, 20, 20);
+  tg.drawImage(dc, cx - s / 2, cy - s / 2, s, s, 0, 0, 20, 20);
+  const id = tg.getImageData(0, 0, 20, 20).data; let m = 0, mx = 0, my = 0; const v = [];
+  for (let y = 0; y < 20; y++) { v.push([]); for (let x = 0; x < 20; x++) { const a = id[(y * 20 + x) * 4] / 255; v[y].push(a); m += a; mx += a * x; my += a * y; } }
+  const ox = Math.round(14 - mx / m), oy = Math.round(14 - my / m), out = Array.from({ length: 28 }, () => Array(28).fill(0));
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const yy = y + oy, xx = x + ox; if (yy >= 0 && yy < 28 && xx >= 0 && xx < 28) out[yy][xx] = v[y][x]; }
+  return out;
+}
+let lastPred = null;
+async function runPredict() {
+  const img = preprocess(); if (!img) return;
+  if (!lastStatus.epoch && modelLetters.join() !== sel.join()) { await api('/api/init', { letters: sel }); modelLetters = sel.slice(); }
+  currentImg = img; paint($('#seen'), img, cmGray, 1);
+  const r = await api('/api/predict', { pixels: img.flat() }); if (r.error) return alert(r.error);
+  lastPred = { img, r }; showPred(img, r);
+}
+function showPred(img, r) {
+  modelLetters = r.letters; fillTeach();
+  const top = r.probs.indexOf(Math.max(...r.probs));
+  $('#big').textContent = r.letters[top]; $('#conf').textContent = `${(r.probs[top] * 100).toFixed(0)}% confident`;
+  probBars($('#probs'), r.letters, r.probs);
+  const trained = (lastStatus.epoch || 0) > 0;
+  $('#predNote').innerHTML = trained
+    ? `<div class="note">The model only knows <b>${r.letters.join(' ')}</b>, so it <i>must</i> pick one of them — even for a letter it never saw. Try drawing a <b>Z</b> to see it confidently be wrong!</div>`
+    : `<div class="note warn"><b>The model is untrained</b> — its filters are random, so these guesses are meaningless. Train it in Step 2, then come back and draw again.</div>`;
+  // pipeline
+  const pipe = $('#pipe'); pipe.innerHTML = '';
+  const stage = (title, desc, node) => pipe.append(el('div', { className: 'stage' }, [el('h4', { textContent: title }), el('p', { textContent: desc }), node]));
+  const maps = (arrs, px, cm, vmaxAll) => { const m = el('div', { className: 'maps' }); arrs.forEach((a, i) => m.append(fig(mapCanvas(a, cm, px, vmaxAll), '#' + (i + 1)))); return m; };
+  stage('① Filters (layer 1)', '8 learned 3×3 stroke detectors. Red = likes ink, blue = dislikes ink.', maps(r.W1, 22, cmDiv, Math.max(...r.W1.flat(2).map(Math.abs))));
+  const v1 = Math.max(...r.a1.flat(2));
+  stage('② Feature maps (26×26)', 'Each filter slid over your drawing. Bright where its pattern was found. (after ReLU)', maps(r.a1, 3, cmSeq, v1));
+  stage('③ After max-pool (13×13)', 'Shrunk 2× keeping the strongest response.', maps(r.p1, 5, cmSeq, v1));
+  const v2 = Math.max(...r.a2.flat(2));
+  stage('④ Layer 2 maps (11×11)', '16 filters that combine the stroke maps into curves, corners, loops.', maps(r.a2, 5, cmSeq, v2));
+  stage('⑤ Pooled again (5×5 × 16 = 400 numbers)', 'These 400 numbers are the model\'s summary of your letter.', maps(r.p2, 8, cmSeq, v2));
+  const top3 = r.probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  const votes = el('div', {}, [el('div', { innerHTML: r.letters.map((L, i) => `<span class="kbd">${L}: ${r.logits[i]}</span>`).join(' ') }),
+    el('p', { style: 'margin-top:8px', innerHTML: `⑥ Dense layer: 400 numbers → one <b>score</b> per letter. ⑦ Softmax turns scores into probabilities → <b>${top3.map(([p, i]) => r.letters[i] + ' ' + (p * 100).toFixed(0) + '%').join(', ')}</b>` })]);
+  stage('⑥⑦ Scores → probabilities', 'Higher score = more votes for that letter.', votes);
+  // why
+  paint($('#whyImg'), img, cmGray, 1);
+  const hc = $('#whyHeat'), g = hc.getContext('2d'); g.clearRect(0, 0, 224, 224);
+  const n = r.heat.length, vm = Math.max(1e-6, ...r.heat.flat()), cell = 224 / 28, patch = 6, stride = 2;
+  const acc = Array.from({ length: 28 }, () => Array(28).fill(0)), cnt = Array.from({ length: 28 }, () => Array(28).fill(0));
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let y = i * stride; y < i * stride + patch; y++) for (let x = j * stride; x < j * stride + patch; x++) { acc[y][x] += r.heat[i][j]; cnt[y][x]++; }
+  for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) { const v = cnt[y][x] ? acc[y][x] / cnt[y][x] / vm : 0; g.fillStyle = `rgba(239,68,68,${(v * .75).toFixed(2)})`; g.fillRect(x * cell, y * cell, cell, cell); }
+}
+function fillTeach() {
+  const t = $('#teachLetter'), cur = t.value; t.innerHTML = '';
+  (modelLetters.length ? modelLetters : sel).forEach(L => t.append(el('option', { textContent: L })));
+  if (cur) t.value = cur;
+}
+$('#teach').onclick = async () => {
+  if (!currentImg || !hasInk) return alert('Draw a letter first.');
+  const r = await api('/api/teach', { pixels: currentImg.flat(), letter: $('#teachLetter').value });
+  $('#teachMsg').textContent = `Saved! You have taught ${r.count} sample(s). Go to Step 2 → Train to learn from them.`; $('#teachClear').style.display = '';
+};
+$('#teachClear').onclick = async () => { await api('/api/clear_taught', {}); $('#teachMsg').textContent = 'Cleared.'; $('#teachClear').style.display = 'none'; };
+
+/* ======================= 4. HOW (convolution up close) ======================= */
+let hw = { img: null, W: null, b: null, x: 10, y: 10, timer: null };
+let hwBound = false;
+async function initHow() {
+  const f = $('#hwFilter'), im = $('#hwLetter');
+  if ([...im.options].map(o => o.value).join() !== sel.join()) { im.innerHTML = ''; sel.forEach(L => im.append(el('option', { textContent: L }))); }
+  if (!hwBound) {
+    hwBound = true; im.onchange = loadHow; f.onchange = drawHow;
+    $('#hwImg').onclick = e => { const r = e.target.getBoundingClientRect(); hw.x = clamp(Math.floor((e.clientX - r.left) / r.width * 28 - 1), 0, 25); hw.y = clamp(Math.floor((e.clientY - r.top) / r.height * 28 - 1), 0, 25); drawHow(); };
+    $('#hwPlay').onclick = () => {
+      if (hw.timer) { clearInterval(hw.timer); hw.timer = null; $('#hwPlay').textContent = '▶ Auto-play'; return; }
+      $('#hwPlay').textContent = '⏸ Pause'; hw.x = hw.y = 0;
+      hw.timer = setInterval(() => { hw.x++; if (hw.x > 25) { hw.x = 0; hw.y++; } if (hw.y > 25) { hw.y = 0; } drawHow(); }, 45);
+    };
+  }
+  await loadHow();
+}
+async function loadHow() {
+  const L = $('#hwLetter').value || sel[0];
+  const r0 = await api('/api/samples', { letter: L, n: 3 }); hw.img = r0.images[Math.floor(Math.random() * 3)];
+  if (!lastStatus.epoch && modelLetters.join() !== sel.join()) { await api('/api/init', { letters: sel }); modelLetters = sel.slice(); }
+  const r = await api('/api/predict', { pixels: hw.img.flat() });
+  hw.W = r.W1; hw.b = r.b1;
+  const f = $('#hwFilter'), cur = f.value; f.innerHTML = '';
+  hw.W.forEach((_, i) => f.append(el('option', { value: i, textContent: 'Filter ' + (i + 1) }))); f.value = cur || 0;
+  drawHow();
+}
+function drawHow() {
+  if (!hw.img) return;
+  const k = +$('#hwFilter').value, W = hw.W[k], b = hw.b[k], { x, y } = hw;
+  // image with window
+  const c = $('#hwImg'); paint(c, hw.img, cmGray, 1);
+  const g = c.getContext('2d'); g.strokeStyle = '#ef4444'; g.lineWidth = .35; g.strokeRect(x, y, 3, 3);
+  // numbers
+  const patch = [0, 1, 2].map(i => [0, 1, 2].map(j => hw.img[y + i][x + j]));
+  const tbl = (id, m, fmt, color) => { const t = $(id); t.innerHTML = ''; m.forEach(row => t.append(el('tr', {}, row.map(v => { const td = el('td', { textContent: fmt(v) }); if (color) td.style.background = `rgb(${color(v)})`; return td; })))); };
+  tbl('#hwPatch', patch, v => v.toFixed(2), v => cmGray(v).map(q => 255 - Math.round((255 - q) * .35)));
+  const wmax = Math.max(...W.flat().map(Math.abs));
+  tbl('#hwW', W, v => v.toFixed(2), v => cmDiv(v / wmax));
+  const prod = patch.map((row, i) => row.map((v, j) => v * W[i][j]));
+  tbl('#hwProd', prod, v => v.toFixed(2));
+  const sum = prod.flat().reduce((a, b) => a + b, 0) + b;
+  $('#hwSum').textContent = sum.toFixed(2); $('#hwRelu').textContent = Math.max(0, sum).toFixed(2);
+  // output map built up to the current position (raster order)
+  const out = Array.from({ length: 26 }, () => Array(26).fill(0)); let vmax = 1e-6;
+  for (let yy = 0; yy < 26; yy++) for (let xx = 0; xx < 26; xx++) {
+    let s = b; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += hw.img[yy + i][xx + j] * W[i][j];
+    s = Math.max(0, s); vmax = Math.max(vmax, s); if (yy < y || (yy === y && xx <= x)) out[yy][xx] = s;
+  }
+  const oc = $('#hwOut'); paint(oc, out, cmSeq, vmax);
+  const og = oc.getContext('2d'); og.strokeStyle = '#ef4444'; og.lineWidth = .15; og.strokeRect(x, y, 1, 1);
+}
+
+/* ======================= boot ======================= */
+(async function () {
+  const st = await api('/api/state');
+  if (!st.ready) { document.body.insertAdjacentHTML('afterbegin', '<div class="note warn" style="margin:20px">Dataset not found. Run <code>python prepare_data.py</code> first.</div>'); return; }
+  ALL = st.all;
+  if (st.has_model) { sel = st.letters.slice(); modelLetters = sel.slice(); }
+  await selChanged(); paint($('#seen'), Array.from({ length: 28 }, () => Array(28).fill(0)), cmGray, 1);
+  poll();
+  const first = await api('/api/samples', { letter: sel[0], n: 1 }); if (first.images) showPixels(first.images[0]);
+  drawCharts(); $('#pill').textContent ||= 'ready';
+})();
+</script>
+<script src="/static/ml_content.js"></script>
+<script src="/static/tf_content.js"></script>
+<script src="/static/tf.js"></script>
+<script src="/static/gl_terms.js"></script>
+<script src="/static/gl.js"></script>
+<script src="/static/ml.js"></script>
+</body>
+</html>

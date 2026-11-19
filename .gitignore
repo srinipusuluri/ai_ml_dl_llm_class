@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# runtime files (regenerated)
+data/model.npz
+data/*.log
+data/emnist.zip*

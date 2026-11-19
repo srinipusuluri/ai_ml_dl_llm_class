@@ -1,0 +1,41 @@
+/* Styles for the Transformer topic (purely additive). */
+body[data-topic="transformer"] #nav, body[data-topic="transformer"] .tab,
+body[data-topic="transformer"] #pill{display:none!important}
+body[data-topic="transformer"] #nav-transformer{display:flex}
+
+.tok{display:inline-flex;flex-direction:column;align-items:center;border-radius:9px;padding:4px 10px;margin:2px 3px;font-weight:600;font-size:14px;border:2px solid transparent;line-height:1.2}
+.tok small{font-weight:500;font-size:10.5px;opacity:.75}
+.tok.function{background:#e2e8f0}.tok.adjective{background:#f3e8ff}.tok.who{background:#dbeafe}
+.tok.verb{background:#ffedd5}.tok.thing{background:#dcfce7}.tok.special{background:#111;color:#fff}
+.tok.sel{border-color:#4f46e5}
+.vgrid{display:flex;flex-wrap:wrap;gap:2px}
+.pairs{border-collapse:collapse;font-size:14px;width:100%}
+.pairs td{padding:5px 8px;border-top:1px solid var(--line)}
+.pairs td.ctx{width:60%;color:#475467}
+.pairs td.ctx b{color:#111}
+.pairs td.arrow{width:30px;color:var(--muted);text-align:center}
+.pbar{display:grid;grid-template-columns:78px 1fr 48px;gap:8px;align-items:center;margin:3px 0;font-size:14px}
+.pbar.click{cursor:pointer;border-radius:6px}
+.pbar.click:hover{background:#f3f4ff}
+.pbar b{text-align:right;font-weight:600}
+.pbar .bar>i{background:#6366f1}
+.pbar.top .bar>i{background:var(--good)}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-2px}
+.promptbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.promptbox input[type=text]{flex:1 1 320px;font:inherit;font-size:18px;padding:9px 12px;border:2px solid var(--line);border-radius:10px}
+.promptbox input[type=text]:focus{outline:none;border-color:var(--brand)}
+.promptbox input.bad{border-color:var(--bad)}
+.stagehead{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.stagehead .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13px}
+.stagehead h3{margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 14px;font:inherit;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--brand);color:#fff}
+table.qk{border-collapse:collapse;font-size:13.5px;width:100%}
+table.qk td,table.qk th{padding:4px 8px;border-top:1px solid var(--line);text-align:left}
+table.qk th{color:var(--muted);font-size:12px;border-top:0}
+table.qk td.num{font-family:ui-monospace,monospace;text-align:right;width:70px}
+.out-ended{background:#fff7e6;border-left:4px solid var(--warn);padding:8px 12px;border-radius:8px;font-size:13.5px}
+.tfcanvas{display:block;background:#fff;border:1px solid var(--line);border-radius:10px}
