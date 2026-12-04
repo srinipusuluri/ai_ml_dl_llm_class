@@ -227,3 +227,9 @@ The URL remembers where you are: `http://127.0.0.1:8000/#linear`, `#logistic`, `
 ## License
 
 No license has been chosen yet. Add a `LICENSE` file (for example MIT) if you want others to be able to reuse and adapt the material.
+
+---
+
+## 📬 Connect with me
+
+Suggestions, questions or job opportunities? Reach me on LinkedIn: **[Srinivasa Pusuluri](https://www.linkedin.com/in/pusulurisrinivasa/)**
