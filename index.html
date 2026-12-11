@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI · ML · DL · LLM Class — learn by seeing</title>
+<meta name="description" content="An interactive classroom toolkit that teaches how machines learn, from a straight line all the way to the idea behind ChatGPT/Claude — aimed at high-school students.">
+<meta property="og:title" content="AI · ML · DL · LLM Class — learn by seeing">
+<meta property="og:description" content="An interactive classroom toolkit that teaches how machines learn, from a straight line all the way to the idea behind ChatGPT/Claude — aimed at high-school students.">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14172b;--mut:#5b6178;--line:#e3e6f0;--acc:#4f46e5;--acc2:#06b6d4;--code:#f0f2fa}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1020;--card:#161a30;--ink:#eef0ff;--mut:#9aa1c4;--line:#262c4d;--acc:#818cf8;--acc2:#22d3ee;--code:#1e2442}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.top{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:18px 20px}
+.top .in{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top a{color:#fff;text-decoration:none;font-weight:600}
+.btn{background:rgba(255,255,255,.2);padding:8px 14px;border-radius:10px}
+main{max-width:980px;margin:24px auto 60px;padding:0 16px}
+article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px clamp(18px,4vw,44px);overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mut);margin:0 0 18px;padding:10px 14px;border:1px dashed var(--line);border-radius:10px}
+h1,h2,h3{line-height:1.25}h1{font-size:clamp(26px,4vw,38px);margin-top:0}h2{margin-top:2em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+a{color:var(--acc)}img{max-width:100%;height:auto;border-radius:8px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}th,td{border:1px solid var(--line);padding:7px 12px;text-align:left;vertical-align:top}th{background:var(--code)}
+code{background:var(--code);padding:.12em .4em;border-radius:6px;font-size:.92em}
+pre{background:var(--code);padding:14px 16px;border-radius:12px;overflow-x:auto;line-height:1.45}pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--acc);color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:0 20px 40px}footer a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><a href="https://srinipusuluri.github.io/srini-ai-repo/">← All Srini's AI repositories</a><a class="btn" href="https://github.com/srinipusuluri/ai_ml_dl_llm_class" target="_blank" rel="noopener">View on GitHub ↗</a></div></div>
+<main>
+<article>
+<p class="note">This page is the project overview, generated from the repository README. Source code and full details are in the <a href="https://github.com/srinipusuluri/ai_ml_dl_llm_class" target="_blank" rel="noopener">GitHub repo</a>.</p>
+<h1 id="ai-ml-dl-llm-class-learn-by-seeing">AI · ML · DL · LLM Class — <em>learn by seeing</em></h1>
+<p>An interactive classroom toolkit that teaches <strong>how machines learn</strong>, from a straight line all the way to the
+idea behind ChatGPT/Claude — aimed at <strong>high-school students</strong>.</p>
+<p>Every model is written <strong>from scratch in plain Python + NumPy</strong> (no TensorFlow, no PyTorch), so nothing is a black box:
+students can watch the model train, look inside every layer of a prediction, and then read the exact code, <strong>line by line, in plain English</strong>.</p>
+<p><img alt="Transformer lesson" src="docs/screenshots/transformer.png" /></p>
+<hr />
+<h2 id="purpose">Purpose</h2>
+<p>Most introductions to AI either stay at the level of buzzwords or jump straight into libraries that hide the mechanics.
+This project sits in between. It aims to let a student answer, from first-hand experience:</p>
+<ul>
+<li><em>What does it actually mean for a computer to "learn"?</em>  (a loss goes down; weights get nudged)</li>
+<li><em>What are weights, bias, loss, gradient, overfitting, attention?</em>  (each is something you can move, watch or break)</li>
+<li><em>How do the pieces of modern AI connect?</em>  (a line → one neuron → a CNN → a Transformer / LLM, all trained by the same guess → error → adjust loop)</li>
+</ul>
+<p><strong>Design principles</strong></p>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>See it, then read it</strong></td>
+<td>Each lesson has live visualisations <em>and</em> a "Learn" tab walking through the real source code line by line</td>
+</tr>
+<tr>
+<td><strong>Play with the knobs</strong></td>
+<td>Learning rate, scaling, temperature, threshold, your own drawings and data points — students can make training succeed, crawl or explode</td>
+</tr>
+<tr>
+<td><strong>Honest and small</strong></td>
+<td>Tiny models you can understand end-to-end; tests prove the hand-written backprop matches numerical gradients</td>
+</tr>
+<tr>
+<td><strong>One consistent story</strong></td>
+<td>Same loop everywhere: <em>guess → measure error → find who is to blame → adjust</em></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="whats-inside">What's inside</h2>
+<p>Pick a topic from the bar at the top of the page; the tabs below it change to match.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Level</th>
+<th>Students…</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>📖 Terminology</strong></td>
+<td>all</td>
+<td>search <strong>124</strong> key AI words in plain English, see how they fit together, quiz themselves</td>
+<td><code>static/gl_terms.js</code></td>
+</tr>
+<tr>
+<td><strong>📈 Linear Regression</strong></td>
+<td>ML</td>
+<td>fit a line by hand, then watch gradient descent roll down the <em>loss landscape</em>; predict new values</td>
+<td><code>regression.py</code></td>
+</tr>
+<tr>
+<td><strong>🔀 Logistic Regression</strong></td>
+<td>ML</td>
+<td>draw decision boundaries, see the sigmoid, change the threshold; discover why XOR is impossible for it</td>
+<td><code>regression.py</code></td>
+</tr>
+<tr>
+<td><strong>🧠 CNN</strong></td>
+<td>DL</td>
+<td>train a network on <strong>real handwritten letters (EMNIST)</strong>, draw their own, see every layer's feature maps</td>
+<td><code>cnn.py</code></td>
+</tr>
+<tr>
+<td><strong>✨ Transformer</strong></td>
+<td>DL / LLM</td>
+<td>train a tiny GPT-style model to <strong>predict the next word</strong>, see attention, temperature and generation</td>
+<td><code>transformer.py</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Suggested order: <strong>Linear → Logistic → CNN → Transformer</strong> (Terminology is there whenever a word is unfamiliar).</p>
+</blockquote>
+<table>
+<tr>
+<td width="50%"><b>Linear regression</b> — gradient descent on a loss landscape<br><img src="docs/screenshots/linear-regression.png"></td>
+<td width="50%"><b>Logistic regression</b> — the XOR puzzle it cannot solve<br><img src="docs/screenshots/logistic-regression.png"></td>
+</tr>
+<tr>
+<td><b>CNN</b> — drawing a letter and looking inside the network<br><img src="docs/screenshots/cnn-predict.png"></td>
+<td><b>Transformer</b> — training a tiny GPT-style model to predict the next word<br><img src="docs/screenshots/transformer-train.png"></td>
+</tr>
+</table>
+
+<hr />
+<h2 id="quick-start">Quick start</h2>
+<p><strong>Requirements:</strong> Python 3.9+ (developed on 3.14) and a modern desktop browser (tested with Chrome). The only Python dependency is <strong>NumPy</strong>.</p>
+<h3 id="macos-linux">macOS / Linux</h3>
+<pre><code class="language-bash">git clone https://github.com/srinipusuluri/ai_ml_dl_llm_class.git
+cd ai_ml_dl_llm_class
+./run.sh
+</code></pre>
+<p><code>run.sh</code> creates a virtual environment, installs NumPy, checks the data and starts the server.
+Your browser opens at <strong>http://127.0.0.1:8000</strong> (open it yourself if it doesn't).</p>
+<h3 id="windows-powershell">Windows (PowerShell)</h3>
+<pre><code class="language-powershell">git clone https://github.com/srinipusuluri/ai_ml_dl_llm_class.git
+cd ai_ml_dl_llm_class
+py -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python prepare_data.py
+.venv\Scripts\python server.py
+</code></pre>
+<p>Stop the server with <strong>Ctrl+C</strong>.</p>
+<blockquote>
+<p><strong>No big download needed.</strong> A 5 MB cached subset of the handwriting data is included in <code>data/letters.npz</code>.
+If that file is ever missing, <code>prepare_data.py</code> re-downloads EMNIST (~560 MB, once) and rebuilds it.</p>
+</blockquote>
+<hr />
+<h2 id="how-to-use-it">How to use it</h2>
+<h3 id="direct-links">Direct links</h3>
+<p>The URL remembers where you are: <code>http://127.0.0.1:8000/#linear</code>, <code>#logistic</code>, <code>#cnn</code>, <code>#transformer</code>, <code>#glossary</code>.</p>
+<h3 id="terminology">📖 Terminology</h3>
+<ol>
+<li><strong>Glossary</strong> — search ("overfitting", "weights"…), filter by group, or sort by group. Click a <strong>Related</strong> chip to jump to a word, or <strong>▶ Try it</strong> to open the lesson that shows it.</li>
+<li><strong>The big picture</strong> — AI ⊃ ML ⊃ DL ⊃ LLM, the life of a model, which problem type is which, and the commonly confused pairs (weight vs bias, epoch vs batch…).</li>
+<li><strong>Quiz yourself</strong> — pick the word that matches the meaning; keeps score and streak.</li>
+</ol>
+<h3 id="linear-regression">📈 Linear Regression</h3>
+<ol>
+<li><strong>Data</strong> — choose a data set (study time → score, car age → price, outliers…) or click to add your own points.</li>
+<li><strong>Fit the line</strong> — drag the <em>w</em> and <em>b</em> sliders to minimise the error (red squares = squared errors). Then press <strong>Learn!</strong> and watch the red learner walk down the loss landscape to the ★.
+   Try: learning rate <strong>1.1</strong> (it explodes) · untick <strong>Scale the inputs</strong> (slow zig-zag) · the <strong>outliers</strong> data set.</li>
+<li><strong>Predict</strong> — plug in a new x; a warning appears when you extrapolate outside the data.</li>
+<li><strong>Learn</strong> — theory, vocabulary, code line by line, "from a line to deep learning".</li>
+</ol>
+<h3 id="logistic-regression">🔀 Logistic Regression</h3>
+<ol>
+<li><strong>Data</strong> — 1- or 2-feature data sets (pass/fail, spam filter, apples vs oranges, <strong>XOR</strong>), or draw your own points of each class.</li>
+<li><strong>Train</strong> — move the boundary by hand, then train. Tick <em>linear-regression line</em> to see why it is the wrong tool; move the <strong>threshold</strong> and watch false alarms vs misses trade off.</li>
+<li><strong>Predict</strong> — click the plot to place a test point and see <em>score → sigmoid → decision</em>.</li>
+<li><strong>Learn</strong> — sigmoid and log-loss widgets, code walkthrough, other classifiers.</li>
+</ol>
+<h3 id="cnn-handwritten-letters">🧠 CNN (handwritten letters)</h3>
+<ol>
+<li><strong>Data</strong> — pick 2–10 letters; click a sample to see the 784 numbers the computer sees.</li>
+<li><strong>Train</strong> — set epochs / learning rate / batch size, press <strong>Train</strong>. Watch loss and accuracy, the learned filters changing over time, the confusion matrix and a "learn from one image" mini-lesson. <em>Slow motion</em> is handy for class.</li>
+<li><strong>Predict</strong> — draw a letter; see every layer, the probabilities, and a <em>"why did it say that?"</em> heat-map. <strong>Teach it</strong> your handwriting and retrain.</li>
+<li><strong>Convolution up close</strong> — a 3×3 filter sliding over an image with the multiply-and-add shown.</li>
+<li><strong>Learn</strong> — what a neural network and a CNN are, the code line by line, other kinds of networks.</li>
+</ol>
+<h3 id="transformer-next-word-prediction">✨ Transformer (next-word prediction)</h3>
+<ol>
+<li><strong>Data &amp; tokens</strong> — how a sentence becomes (words so far → next word) training examples; the 46-token vocabulary.</li>
+<li><strong>Train</strong> — watch the loss fall to the <em>best possible</em> line; drag the timeline to see the model go from <strong>babble → grammar → facts</strong>, and the word map organise itself.</li>
+<li><strong>Inside a prediction</strong> — type <code>the cat sleeps on the</code>: tokens → embeddings + position → <strong>attention</strong> (heat-map, arcs, the actual Query·Key scores) → feed-forward → probabilities. Change <strong>temperature</strong>, click a bar to add that word, or press <strong>Write the rest of the sentence</strong>.
+   Compare <code>the cat sleeps on the</code> → <em>sofa</em> with <code>the dog sleeps on the</code> → <em>mat</em>: the last word must look back at the animal.</li>
+<li><strong>Learn</strong> — Query/Key/Value, residuals, a comparison with real LLMs, the code line by line, kinds of Transformers.</li>
+</ol>
+<hr />
+<h2 id="for-teachers">For teachers</h2>
+<p><strong>A possible 5-session plan</strong> (≈45 min each)</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>Core idea</th>
+<th>Hands-on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Terminology + Linear Regression</td>
+<td>a model = numbers tuned to reduce an error</td>
+<td>beat the computer at fitting a line; break it with learning rate 1.1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Logistic Regression</td>
+<td>probabilities, thresholds, limits</td>
+<td>the XOR puzzle: "why do we need more than one neuron?"</td>
+</tr>
+<tr>
+<td>3</td>
+<td>CNN</td>
+<td>filters find patterns; layers combine them</td>
+<td>everyone draws their letters; try a <strong>Z</strong> the model never saw</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Transformer</td>
+<td>attention + next-word prediction = chatbots</td>
+<td>write sentences, change temperature, compare cat vs dog</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Review</td>
+<td>vocabulary and the big picture</td>
+<td>Terminology quiz; "explain overfitting to a friend"</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Discussion questions:</strong> Why can't the Transformer's loss reach 0? · What happens if the CNN only sees letters it was trained on? · Why does the model confidently answer for a letter outside its vocabulary? · How is a CNN filter "a tiny linear regression"?</p>
+<blockquote>
+<p><strong>Each student should run their own copy.</strong> Training state lives in the server process, so if several people use <em>one</em> server at once they will share (and interfere with) the same model. Locally, on each laptop, it just works.</p>
+</blockquote>
+<hr />
+<h2 id="how-it-works">How it works</h2>
+<pre><code> Browser (vanilla JavaScript, no build step)           Python 3 + NumPy
+ ┌───────────────────────────────────────┐   JSON    ┌──────────────────────────────┐
+ │ static/index.html   CNN lesson         │ &lt;───────&gt; │ server.py   tiny HTTP server │
+ │ static/ml.js        topic bar,         │  /api/*   │ cnn.py          CNN          │
+ │                     regression lessons │           │ regression.py   lin + logistic│
+ │ static/tf.js        Transformer lesson │           │ transformer.py  Transformer  │
+ │ static/gl.js        Terminology        │           │ prepare_data.py EMNIST subset│
+ └───────────────────────────────────────┘           └──────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>All learning happens in Python.</strong> Training runs in a background thread; the page polls for progress and replays the history as animations.</li>
+<li>The browser only draws pictures. (A few instant things — slider read-outs, the live error under the sliders — are computed in JavaScript for responsiveness.)</li>
+<li><strong>Backprop is written by hand</strong> and verified: <code>test_cnn.py</code> and <code>test_transformer.py</code> compare the gradients with numerical differentiation.</li>
+</ul>
+<h3 id="project-layout">Project layout</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cnn.py</code></td>
+<td>CNN: convolution, ReLU, max-pool, dense, softmax, backprop, Adam</td>
+</tr>
+<tr>
+<td><code>regression.py</code></td>
+<td>Linear &amp; logistic regression, gradient descent, loss landscape, API for the UI</td>
+</tr>
+<tr>
+<td><code>transformer.py</code></td>
+<td>Tiny GPT-style Transformer, mini language, training loop, generation, API for the UI</td>
+</tr>
+<tr>
+<td><code>server.py</code></td>
+<td>HTTP server, CNN training thread, static files</td>
+</tr>
+<tr>
+<td><code>prepare_data.py</code></td>
+<td>Builds <code>data/letters.npz</code> from EMNIST (only if it is missing)</td>
+</tr>
+<tr>
+<td><code>static/</code></td>
+<td><code>index.html</code> (CNN lesson + page shell), <code>ml.js/css</code> (topic bar + regression), <code>tf.js/css/_content.js</code> (Transformer), <code>gl.js/css/gl_terms.js</code> (Terminology)</td>
+</tr>
+<tr>
+<td><code>test_cnn.py</code>, <code>test_transformer.py</code></td>
+<td>Gradient checks and "does it learn?" tests</td>
+</tr>
+<tr>
+<td><code>data/letters.npz</code></td>
+<td>20,800 handwritten letters (800 per letter, A–Z)</td>
+</tr>
+<tr>
+<td><code>docs/screenshots/</code></td>
+<td>Images used in this README</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="tests">Tests</h2>
+<pre><code class="language-bash">.venv/bin/python test_cnn.py           # gradient check + overfit check   -&gt; &quot;OK&quot;
+.venv/bin/python test_transformer.py   # gradient check, then trains for ~1 s and prints sample predictions
+</code></pre>
+<hr />
+<h2 id="customising">Customising</h2>
+<ul>
+<li><strong>Add or edit a glossary word</strong> — one line in <code>static/gl_terms.js</code>: <code>[term, group, meaning, example, related, try-it-link]</code>.</li>
+<li><strong>Change the Transformer's language</strong> — edit <code>BEHAVIOURS</code> / <code>ADJECTIVES</code> in <code>transformer.py</code>. The vocabulary, training data and "best possible loss" line update automatically.</li>
+<li><strong>Change the port</strong> — <code>main(port=8000)</code> at the bottom of <code>server.py</code>.</li>
+<li><strong>Model sizes</strong> — <code>CNN(...)</code> in <code>cnn.py</code> (filters) and <code>TinyTransformer(...)</code> in <code>transformer.py</code> (<code>d</code>, <code>heads</code>, <code>n_layers</code>).</li>
+</ul>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Address already in use</code></td>
+<td>Another copy is running. Stop it (Ctrl+C) or change the port in <code>server.py</code>.</td>
+</tr>
+<tr>
+<td>Page says <em>Dataset not found</em></td>
+<td>Run <code>python prepare_data.py</code> (re-downloads EMNIST if <code>data/letters.npz</code> is missing).</td>
+</tr>
+<tr>
+<td>Charts look blank after switching tabs</td>
+<td>Resize the window slightly; they redraw automatically on resize.</td>
+</tr>
+<tr>
+<td>Transformer predictions look random</td>
+<td>The model starts untrained after every server restart. Open <strong>Train</strong> and press <strong>Train</strong>.</td>
+</tr>
+<tr>
+<td><code>pip</code> can't install NumPy on a very new Python</td>
+<td>Use Python 3.11–3.13 for the virtual environment.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="limitations-honest">Limitations (honest)</h2>
+<ul>
+<li>These are <strong>toy-scale</strong> models chosen for understanding, not performance. The Transformer omits layer normalisation (the Learn tab says so) and learns a tiny made-up language; real LLMs differ enormously in scale.</li>
+<li>The CNN handles up to 10 letters at a time to keep pure-NumPy training fast.</li>
+<li>Built and tested on macOS with Chrome. Other desktop browsers should work; phones/tablets haven't been tested.</li>
+<li>One shared model per server process (see <em>For teachers</em>).</li>
+</ul>
+<hr />
+<h2 id="data-credits">Data &amp; credits</h2>
+<ul>
+<li>Handwriting data: <strong>EMNIST Letters</strong> — Cohen, G., Afshar, S., Tapson, J., &amp; van Schaik, A. (2017). <em>EMNIST: an extension of MNIST to handwritten letters.</em> Derived from NIST Special Database 19. <code>data/letters.npz</code> is a small re-formatted subset (800 images per letter).</li>
+<li>Everything else is written for this class.</li>
+</ul>
+<h2 id="license">License</h2>
+<p>No license has been chosen yet. Add a <code>LICENSE</code> file (for example MIT) if you want others to be able to reuse and adapt the material.</p>
+<hr />
+<h2 id="connect-with-me">📬 Connect with me</h2>
+<p>Suggestions, questions or job opportunities? Reach me on LinkedIn: <strong><a href="https://www.linkedin.com/in/pusulurisrinivasa/">Srinivasa Pusuluri</a></strong></p>
+</article>
+</main>
+<footer>By <a href="https://github.com/srinipusuluri">Srini Pusuluri</a> · <a href="https://www.linkedin.com/in/pusulurisrinivasa">LinkedIn</a></footer>
+</body>
+</html>
